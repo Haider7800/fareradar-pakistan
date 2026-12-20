@@ -18,3 +18,6 @@ data/fareradar.db
 # Editor
 .idea/
 .vscode/
+
+# Vercel
+.vercel/

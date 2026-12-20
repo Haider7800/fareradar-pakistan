@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -5,6 +6,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = ROOT / "data"
+
+
+def _default_database_url() -> str:
+    # Vercel functions have a read-only filesystem except /tmp.
+    if os.environ.get("VERCEL"):
+        return "sqlite:////tmp/fareradar.db"
+    return f"sqlite:///{DATA_DIR / 'fareradar.db'}"
 
 
 class Settings(BaseSettings):
@@ -19,7 +27,7 @@ class Settings(BaseSettings):
     monthly_search_budget: int = 190
     reserved_search_credits: int = 60
     hourly_search_limit: int = 50
-    database_url: str = f"sqlite:///{DATA_DIR / 'fareradar.db'}"
+    database_url: str = _default_database_url()
     default_currency: str = "PKR"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000"
     serpapi_timeout_seconds: float = 30.0
