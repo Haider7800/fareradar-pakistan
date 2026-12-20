@@ -1,0 +1,24 @@
+ident,type,name,latitude_deg,longitude_deg,elevation_ft,municipality,icao_code,iata_code,scheduled_service,wikipedia_link
+OPBW,medium_airport,Bahawalpur Airport,29.348100662231445,71.71800231933594,392.0,Bahawalpur,OPBW,BHV,yes,https://en.wikipedia.org/wiki/Bahawalpur_Airport
+OPCH,medium_airport,Chitral Airport,35.886213,71.799922,4920.0,Chitral,OPCH,CJL,yes,https://en.wikipedia.org/wiki/Chitral_Airport
+OPDB,small_airport,Dalbandin Airport,28.8782997131,64.3998031616,2800.0,Dalbandin,OPDB,DBA,yes,https://en.wikipedia.org/wiki/Dalbandin_Airport
+OPDG,medium_airport,Dera Ghazi Khan Airport,29.961000442504883,70.48590087890625,492.0,Dera Ghazi Khan,OPDG,DEA,yes,https://en.wikipedia.org/wiki/Dera_Ghazi_Khan_Airport
+OPGT,medium_airport,Gilgit Airport,35.918800354003906,74.33360290527344,4796.0,Gilgit,OPGT,GIL,yes,https://en.wikipedia.org/wiki/Gilgit_Airport
+OPGD,large_airport,New Gwadar International Airport,25.296733,62.498822,61.0,Gurandani,OPGW,GWD,yes,https://en.wikipedia.org/wiki/New_Gwadar_International_Airport
+OPKD,small_airport,Hyderabad Airport,25.3181,68.366096,130.0,Hyderabad,OPKD,HDD,yes,https://en.wikipedia.org/wiki/Hyderabad_Airport_(Sindh)
+OPIS,large_airport,Islamabad International Airport,33.549,72.82566,1761.0,Attock,OPIS,ISB,yes,https://en.wikipedia.org/wiki/Islamabad_International_Airport
+OPKH,small_airport,Khuzdar Airport,27.790599823,66.6473007202,4012.0,Khuzdar,OPKH,KDD,yes,https://en.wikipedia.org/wiki/Khuzdar_Airport
+OPSD,large_airport,Skardu International Airport,35.33866,75.538648,7316.0,Skardu,OPSD,KDU,yes,https://en.wikipedia.org/wiki/Skardu_Airport
+OPKC,large_airport,Jinnah International Airport,24.9065,67.160797,100.0,Karachi,OPKC,KHI,yes,https://en.wikipedia.org/wiki/Jinnah_International_Airport
+OPLA,large_airport,Allama Iqbal International Airport,31.521601,74.403603,712.0,Lahore,OPLA,LHE,yes,https://en.wikipedia.org/wiki/Allama_Iqbal_International_Airport
+OPFA,large_airport,Faisalabad International Airport,31.364923,72.995319,591.0,Faisalabad,OPFA,LYP,yes,https://en.wikipedia.org/wiki/Faisalabad_International_Airport
+OPMF,small_airport,Muzaffarabad Airport,34.338835,73.508886,2691.0,Muzaffarabad,OPMF,MFG,yes,https://en.wikipedia.org/wiki/Muzaffarabad_Airport
+OPMT,large_airport,Multan International Airport,30.203199,71.419098,403.0,Multan,OPMT,MUX,yes,https://en.wikipedia.org/wiki/Multan_International_Airport
+OPPS,large_airport,Bacha Khan International Airport,33.9939,71.514603,1158.0,Peshawar,OPPS,PEW,yes,https://en.wikipedia.org/wiki/Peshawar_International_Airport
+OPZB,medium_airport,Zhob Airport,31.358400344848636,69.4636001586914,4728.0,Fort Sandeman,OPZB,PZH,yes,https://en.wikipedia.org/wiki/Zhob_Airport
+OPRK,medium_airport,Shaikh Zaid Airport,28.383899688720703,70.27960205078125,271.0,Rahim Yar Khan,OPRK,RYK,yes,https://en.wikipedia.org/wiki/Shaikh_Zayed_International_Airport
+OPST,large_airport,Sialkot International Airport,32.535941,74.364623,837.0,Sialkot,OPST,SKT,yes,https://en.wikipedia.org/wiki/Sialkot_International_Airport
+OPSK,medium_airport,Begum Nusrat Bhutto International Airport Sukkur,27.722,68.791702,196.0,Sukkur,OPSK,SKZ,yes,https://en.wikipedia.org/wiki/Begum_Nusrat_Bhutto_International_Airport
+OPTU,large_airport,Turbat International Airport,25.984767,63.028856,498.0,Turbat,OPTU,TUK,yes,https://en.wikipedia.org/wiki/Turbat_Internatioal_Airport
+OPQT,large_airport,Quetta International Airport,30.2514,66.937798,5267.0,Quetta,OPQT,UET,yes,https://en.wikipedia.org/wiki/Quetta_International_Airport
+OPNH,medium_airport,Shaheed Benazirabad Airport,26.2194,68.390099,95.0,Nawabashah,OPNH,WNS,yes,https://en.wikipedia.org/wiki/Nawabshah_Airport

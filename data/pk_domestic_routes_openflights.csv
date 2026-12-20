@@ -1,0 +1,117 @@
+airline,airline_id,src,src_id,dst,dst_id,codeshare,stops,equipment,airline_id_num,airline_name,airline_country,airline_active_flag,src_city,dst_city
+I6,10955.0,BHV,5939.0,KHI,2206.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Bahawalpur,Karachi
+I6,10955.0,BHV,5939.0,LHE,2207.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Bahawalpur,Lahore
+I6,10955.0,ISB,2223.0,KHI,2206.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Islamabad,Karachi
+I6,10955.0,ISB,2223.0,UET,2221.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Islamabad,Quetta
+I6,10955.0,KHI,2206.0,BHV,5939.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Karachi,Bahawalpur
+I6,10955.0,KHI,2206.0,ISB,2223.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Karachi,Islamabad
+I6,10955.0,KHI,2206.0,LHE,2207.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Karachi,Lahore
+I6,10955.0,KHI,2206.0,LYP,2202.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Karachi,Faisalabad
+I6,10955.0,KHI,2206.0,MUX,2214.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Karachi,Multan
+I6,10955.0,KHI,2206.0,PEW,2219.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Karachi,Peshawar
+I6,10955.0,KHI,2206.0,UET,2221.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Karachi,Quetta
+I6,10955.0,LHE,2207.0,BHV,5939.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Lahore,Bahawalpur
+I6,10955.0,LHE,2207.0,KHI,2206.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Lahore,Karachi
+I6,10955.0,LHE,2207.0,UET,2221.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Lahore,Quetta
+I6,10955.0,LYP,2202.0,KHI,2206.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Faisalabad,Karachi
+I6,10955.0,MUX,2214.0,KHI,2206.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Multan,Karachi
+I6,10955.0,PEW,2219.0,KHI,2206.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Peshawar,Karachi
+I6,10955.0,UET,2221.0,ISB,2223.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Quetta,Islamabad
+I6,10955.0,UET,2221.0,KHI,2206.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Quetta,Karachi
+I6,10955.0,UET,2221.0,LHE,2207.0,,0,733,10955.0,MexicanaLink,Mexico,Y,Quetta,Lahore
+NL,4311.0,ISB,2223.0,KHI,2206.0,,0,320 734,4311.0,Shaheen Air International,Pakistan,Y,Islamabad,Karachi
+NL,4311.0,ISB,2223.0,SKZ,2227.0,,0,734,4311.0,Shaheen Air International,Pakistan,Y,Islamabad,Sukkur
+NL,4311.0,ISB,2223.0,UET,2221.0,,0,734,4311.0,Shaheen Air International,Pakistan,Y,Islamabad,Quetta
+NL,4311.0,KHI,2206.0,ISB,2223.0,,0,320 734,4311.0,Shaheen Air International,Pakistan,Y,Karachi,Islamabad
+NL,4311.0,KHI,2206.0,LHE,2207.0,,0,734 320,4311.0,Shaheen Air International,Pakistan,Y,Karachi,Lahore
+NL,4311.0,KHI,2206.0,MUX,2214.0,,0,320 734,4311.0,Shaheen Air International,Pakistan,Y,Karachi,Multan
+NL,4311.0,KHI,2206.0,PEW,2219.0,,0,734 320,4311.0,Shaheen Air International,Pakistan,Y,Karachi,Peshawar
+NL,4311.0,KHI,2206.0,UET,2221.0,,0,734,4311.0,Shaheen Air International,Pakistan,Y,Karachi,Quetta
+NL,4311.0,LHE,2207.0,KHI,2206.0,,0,734 320,4311.0,Shaheen Air International,Pakistan,Y,Lahore,Karachi
+NL,4311.0,LHE,2207.0,UET,2221.0,,0,734,4311.0,Shaheen Air International,Pakistan,Y,Lahore,Quetta
+NL,4311.0,MUX,2214.0,KHI,2206.0,,0,320 734,4311.0,Shaheen Air International,Pakistan,Y,Multan,Karachi
+NL,4311.0,PEW,2219.0,KHI,2206.0,,0,320 734,4311.0,Shaheen Air International,Pakistan,Y,Peshawar,Karachi
+NL,4311.0,SKZ,2227.0,ISB,2223.0,,0,734,4311.0,Shaheen Air International,Pakistan,Y,Sukkur,Islamabad
+NL,4311.0,UET,2221.0,ISB,2223.0,,0,734,4311.0,Shaheen Air International,Pakistan,Y,Quetta,Islamabad
+NL,4311.0,UET,2221.0,KHI,2206.0,,0,734,4311.0,Shaheen Air International,Pakistan,Y,Quetta,Karachi
+NL,4311.0,UET,2221.0,LHE,2207.0,,0,734,4311.0,Shaheen Air International,Pakistan,Y,Quetta,Lahore
+PK,3871.0,BHV,5939.0,ISB,2223.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Bahawalpur,Islamabad
+PK,3871.0,BHV,5939.0,KHI,2206.0,,0,ATR 737,3871.0,Pakistan International Airlines,Pakistan,Y,Bahawalpur,Karachi
+PK,3871.0,BHV,5939.0,LHE,2207.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Bahawalpur,Lahore
+PK,3871.0,CJL,5940.0,ISB,2223.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Chitral,Islamabad
+PK,3871.0,CJL,5940.0,PEW,2219.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Chitral,Peshawar
+PK,3871.0,DBA,5941.0,KHI,2206.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Dalbandin,Karachi
+PK,3871.0,DEA,5942.0,KHI,2206.0,,0,737 ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Dera Ghazi Khan,Karachi
+PK,3871.0,DSK,5943.0,PEW,2219.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Dera Ismael Khan,Peshawar
+PK,3871.0,DSK,5943.0,PZH,2233.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Dera Ismael Khan,Zhob
+PK,3871.0,GIL,2204.0,ISB,2223.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Gilgit,Islamabad
+PK,3871.0,GWD,2203.0,KHI,2206.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Gwadar,Karachi
+PK,3871.0,GWD,2203.0,TUK,5951.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Gwadar,Turbat
+PK,3871.0,ISB,2223.0,BHV,5939.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Bahawalpur
+PK,3871.0,ISB,2223.0,CJL,5940.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Chitral
+PK,3871.0,ISB,2223.0,GIL,2204.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Gilgit
+PK,3871.0,ISB,2223.0,KDU,5949.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Skardu
+PK,3871.0,ISB,2223.0,KHI,2206.0,,0,777 320 310 73H,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Karachi
+PK,3871.0,ISB,2223.0,LHE,2207.0,,0,ATR 310 737,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Lahore
+PK,3871.0,ISB,2223.0,MUX,2214.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Multan
+PK,3871.0,ISB,2223.0,PEW,2219.0,,0,310 ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Peshawar
+PK,3871.0,ISB,2223.0,SKT,6776.0,,0,310,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Sialkot
+PK,3871.0,ISB,2223.0,SKZ,2227.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Sukkur
+PK,3871.0,ISB,2223.0,UET,2221.0,,0,310,3871.0,Pakistan International Airlines,Pakistan,Y,Islamabad,Quetta
+PK,3871.0,KDU,5949.0,ISB,2223.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Skardu,Islamabad
+PK,3871.0,KHI,2206.0,BHV,5939.0,,0,ATR 737,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Bahawalpur
+PK,3871.0,KHI,2206.0,DEA,5942.0,,0,737 ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Dera Ghazi Khan
+PK,3871.0,KHI,2206.0,GWD,2203.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Gwadar
+PK,3871.0,KHI,2206.0,ISB,2223.0,,0,310 320 ATR 777 73H,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Islamabad
+PK,3871.0,KHI,2206.0,LHE,2207.0,,0,320 777 73H 310 737,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Lahore
+PK,3871.0,KHI,2206.0,LYP,2202.0,,0,320 73H 737,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Faisalabad
+PK,3871.0,KHI,2206.0,MJD,2212.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Moenjodaro
+PK,3871.0,KHI,2206.0,MUX,2214.0,,0,ATR 73H 320 737 310,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Multan
+PK,3871.0,KHI,2206.0,PEW,2219.0,,0,737 320,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Peshawar
+PK,3871.0,KHI,2206.0,PJG,2217.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Panjgur
+PK,3871.0,KHI,2206.0,RYK,2222.0,,0,ATR 737,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Rahim Yar Khan
+PK,3871.0,KHI,2206.0,SKZ,2227.0,,0,ATR 737,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Sukkur
+PK,3871.0,KHI,2206.0,TUK,5951.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Turbat
+PK,3871.0,KHI,2206.0,UET,2221.0,,0,310 ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Karachi,Quetta
+PK,3871.0,LHE,2207.0,BHV,5939.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Lahore,Bahawalpur
+PK,3871.0,LHE,2207.0,DEA,5942.0,,0,737,3871.0,Pakistan International Airlines,Pakistan,Y,Lahore,Dera Ghazi Khan
+PK,3871.0,LHE,2207.0,ISB,2223.0,,0,ATR 310 737,3871.0,Pakistan International Airlines,Pakistan,Y,Lahore,Islamabad
+PK,3871.0,LHE,2207.0,KHI,2206.0,,0,320 310 73H 777 737,3871.0,Pakistan International Airlines,Pakistan,Y,Lahore,Karachi
+PK,3871.0,LHE,2207.0,MUX,2214.0,,0,737 ATR 320,3871.0,Pakistan International Airlines,Pakistan,Y,Lahore,Multan
+PK,3871.0,LHE,2207.0,PEW,2219.0,,0,73H,3871.0,Pakistan International Airlines,Pakistan,Y,Lahore,Peshawar
+PK,3871.0,LHE,2207.0,RYK,2222.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Lahore,Rahim Yar Khan
+PK,3871.0,LHE,2207.0,SKZ,2227.0,,0,ATR 737,3871.0,Pakistan International Airlines,Pakistan,Y,Lahore,Sukkur
+PK,3871.0,LHE,2207.0,UET,2221.0,,0,737,3871.0,Pakistan International Airlines,Pakistan,Y,Lahore,Quetta
+PK,3871.0,LYP,2202.0,KHI,2206.0,,0,320 73H 737,3871.0,Pakistan International Airlines,Pakistan,Y,Faisalabad,Karachi
+PK,3871.0,MJD,2212.0,KHI,2206.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Moenjodaro,Karachi
+PK,3871.0,MJD,2212.0,SKZ,2227.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Moenjodaro,Sukkur
+PK,3871.0,MUX,2214.0,ISB,2223.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Multan,Islamabad
+PK,3871.0,MUX,2214.0,KHI,2206.0,,0,737 ATR 320 73H 310,3871.0,Pakistan International Airlines,Pakistan,Y,Multan,Karachi
+PK,3871.0,MUX,2214.0,LHE,2207.0,,0,ATR 73H 737,3871.0,Pakistan International Airlines,Pakistan,Y,Multan,Lahore
+PK,3871.0,MUX,2214.0,UET,2221.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Multan,Quetta
+PK,3871.0,PEW,2219.0,CJL,5940.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Peshawar,Chitral
+PK,3871.0,PEW,2219.0,DSK,5943.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Peshawar,Dera Ismael Khan
+PK,3871.0,PEW,2219.0,ISB,2223.0,,0,310 ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Peshawar,Islamabad
+PK,3871.0,PEW,2219.0,KHI,2206.0,,0,310 737,3871.0,Pakistan International Airlines,Pakistan,Y,Peshawar,Karachi
+PK,3871.0,PEW,2219.0,LHE,2207.0,,0,310 73H,3871.0,Pakistan International Airlines,Pakistan,Y,Peshawar,Lahore
+PK,3871.0,PJG,2217.0,KHI,2206.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Panjgur,Karachi
+PK,3871.0,PZH,2233.0,DSK,5943.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Zhob,Dera Ismael Khan
+PK,3871.0,PZH,2233.0,UET,2221.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Zhob,Quetta
+PK,3871.0,RYK,2222.0,KHI,2206.0,,0,ATR 737,3871.0,Pakistan International Airlines,Pakistan,Y,Rahim Yar Khan,Karachi
+PK,3871.0,RYK,2222.0,LHE,2207.0,,0,ATR 737,3871.0,Pakistan International Airlines,Pakistan,Y,Rahim Yar Khan,Lahore
+PK,3871.0,SKT,6776.0,ISB,2223.0,,0,310,3871.0,Pakistan International Airlines,Pakistan,Y,Sialkot,Islamabad
+PK,3871.0,SKZ,2227.0,BHV,5939.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Sukkur,Bahawalpur
+PK,3871.0,SKZ,2227.0,ISB,2223.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Sukkur,Islamabad
+PK,3871.0,SKZ,2227.0,KHI,2206.0,,0,ATR 737,3871.0,Pakistan International Airlines,Pakistan,Y,Sukkur,Karachi
+PK,3871.0,SKZ,2227.0,LHE,2207.0,,0,ATR 737,3871.0,Pakistan International Airlines,Pakistan,Y,Sukkur,Lahore
+PK,3871.0,SKZ,2227.0,MJD,2212.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Sukkur,Moenjodaro
+PK,3871.0,TUK,5951.0,DBA,5941.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Turbat,Dalbandin
+PK,3871.0,TUK,5951.0,GWD,2203.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Turbat,Gwadar
+PK,3871.0,TUK,5951.0,KHI,2206.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Turbat,Karachi
+PK,3871.0,TUK,5951.0,UET,2221.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Turbat,Quetta
+PK,3871.0,UET,2221.0,ISB,2223.0,,0,310,3871.0,Pakistan International Airlines,Pakistan,Y,Quetta,Islamabad
+PK,3871.0,UET,2221.0,KHI,2206.0,,0,ATR 310,3871.0,Pakistan International Airlines,Pakistan,Y,Quetta,Karachi
+PK,3871.0,UET,2221.0,LHE,2207.0,,0,737,3871.0,Pakistan International Airlines,Pakistan,Y,Quetta,Lahore
+PK,3871.0,UET,2221.0,MUX,2214.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Quetta,Multan
+PK,3871.0,UET,2221.0,PZH,2233.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Quetta,Zhob
+PK,3871.0,UET,2221.0,TUK,5951.0,,0,ATR,3871.0,Pakistan International Airlines,Pakistan,Y,Quetta,Turbat

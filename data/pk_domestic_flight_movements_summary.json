@@ -1,0 +1,498 @@
+{
+  "source_file": "pk_domestic_flight_movements_caa_2024_2025.csv",
+  "provenance": "Pakistan Civil Aviation Authority flight monitor records, domestic subset, via Open Data Pakistan (Gallup Pakistan). License: Creative Commons Attribution.",
+  "record_count": 26556,
+  "date_min": "2024-03-31",
+  "date_max": "2025-06-29",
+  "note": "Records are departure-sheet observations from five CAA airport sheets (KHI, ISB, LHE, PEW, MUX). The other-city field does not independently label origin vs destination; sheets include a departure time, so rows are treated as departures from the sheet airport. No fare fields exist in this file.",
+  "quality": {
+    "unmapped_other_city": 0,
+    "same_city_as_sheet": 44
+  },
+  "by_airline": {
+    "Pakistan International Airlines": 8753,
+    "Fly Jinnah": 7075,
+    "AirSial": 4014,
+    "Airblue": 3719,
+    "SereneAir": 2820,
+    "other/charter/foreign (CA)": 94,
+    "other/charter/foreign (PJ)": 28,
+    "other/charter/foreign (G9)": 24,
+    "other/charter/foreign (EY)": 11,
+    "other/charter/foreign (?)": 9,
+    "other/charter/foreign (FZ)": 2,
+    "other/charter/foreign (TK)": 2,
+    "other/charter/foreign (SV)": 2,
+    "other/charter/foreign (GF)": 1,
+    "other/charter/foreign (HZ)": 1,
+    "other/charter/foreign (QR)": 1
+  },
+  "by_status": {
+    "departed": 19674,
+    "cancelled": 6863,
+    "expected": 19
+  },
+  "by_month": {
+    "2024-03": 60,
+    "2024-04": 1793,
+    "2024-05": 1890,
+    "2024-06": 1874,
+    "2024-07": 1984,
+    "2024-08": 1843,
+    "2024-09": 1790,
+    "2024-10": 1802,
+    "2024-11": 1734,
+    "2024-12": 1595,
+    "2025-01": 1832,
+    "2025-02": 1703,
+    "2025-03": 1392,
+    "2025-04": 1629,
+    "2025-05": 1899,
+    "2025-06": 1736
+  },
+  "by_sheet_airport": {
+    "KHI": 13785,
+    "ISB": 7441,
+    "LHE": 4388,
+    "PEW": 675,
+    "MUX": 267
+  },
+  "airline_status": {
+    "Fly Jinnah": {
+      "departed": 5855,
+      "cancelled": 1216,
+      "expected": 4
+    },
+    "SereneAir": {
+      "departed": 1285,
+      "cancelled": 1532,
+      "expected": 3
+    },
+    "Airblue": {
+      "departed": 3026,
+      "cancelled": 691,
+      "expected": 2
+    },
+    "AirSial": {
+      "departed": 2618,
+      "cancelled": 1394,
+      "expected": 2
+    },
+    "Pakistan International Airlines": {
+      "departed": 6780,
+      "cancelled": 1966,
+      "expected": 7
+    },
+    "other/charter/foreign (FZ)": {
+      "cancelled": 1,
+      "departed": 1
+    },
+    "other/charter/foreign (TK)": {
+      "departed": 2
+    },
+    "other/charter/foreign (EY)": {
+      "departed": 10,
+      "cancelled": 1
+    },
+    "other/charter/foreign (GF)": {
+      "cancelled": 1
+    },
+    "other/charter/foreign (CA)": {
+      "cancelled": 57,
+      "departed": 36,
+      "expected": 1
+    },
+    "other/charter/foreign (PJ)": {
+      "departed": 26,
+      "cancelled": 2
+    },
+    "other/charter/foreign (HZ)": {
+      "departed": 1
+    },
+    "other/charter/foreign (QR)": {
+      "departed": 1
+    },
+    "other/charter/foreign (?)": {
+      "departed": 8,
+      "cancelled": 1
+    },
+    "other/charter/foreign (SV)": {
+      "departed": 1,
+      "cancelled": 1
+    },
+    "other/charter/foreign (G9)": {
+      "departed": 24
+    }
+  },
+  "delay_departed": {
+    "n": 19673,
+    "median_min": 17.0,
+    "p90_min": 116.0,
+    "mean_min": 41.7
+  },
+  "delay_by_airline": {
+    "Fly Jinnah": {
+      "n": 5855,
+      "median_min": 14.0,
+      "p90_min": 55.6,
+      "mean_min": 31.7
+    },
+    "SereneAir": {
+      "n": 1285,
+      "median_min": 29.0,
+      "p90_min": 315.6,
+      "mean_min": 80.1
+    },
+    "Airblue": {
+      "n": 3026,
+      "median_min": 16.0,
+      "p90_min": 125.0,
+      "mean_min": 40.7
+    },
+    "AirSial": {
+      "n": 2618,
+      "median_min": 14.0,
+      "p90_min": 65.3,
+      "mean_min": 28.1
+    },
+    "Pakistan International Airlines": {
+      "n": 6779,
+      "median_min": 22.0,
+      "p90_min": 135.0,
+      "mean_min": 48.7
+    }
+  },
+  "top_routes": [
+    {
+      "route": "KHI-ISB",
+      "movements": 5660,
+      "airlines": {
+        "Pakistan International Airlines": 1385,
+        "Fly Jinnah": 1350,
+        "AirSial": 1215,
+        "Airblue": 879,
+        "SereneAir": 830,
+        "other/charter/foreign (?)": 1
+      }
+    },
+    {
+      "route": "KHI-LHE",
+      "movements": 5274,
+      "airlines": {
+        "Fly Jinnah": 1339,
+        "Pakistan International Airlines": 1167,
+        "AirSial": 1166,
+        "Airblue": 886,
+        "SereneAir": 716
+      }
+    },
+    {
+      "route": "ISB-KHI",
+      "movements": 4923,
+      "airlines": {
+        "Fly Jinnah": 1322,
+        "Pakistan International Airlines": 1267,
+        "AirSial": 887,
+        "Airblue": 775,
+        "SereneAir": 566,
+        "other/charter/foreign (CA)": 93,
+        "other/charter/foreign (PJ)": 11,
+        "other/charter/foreign (?)": 2
+      }
+    },
+    {
+      "route": "LHE-KHI",
+      "movements": 3980,
+      "airlines": {
+        "Fly Jinnah": 1313,
+        "Pakistan International Airlines": 909,
+        "Airblue": 796,
+        "AirSial": 725,
+        "SereneAir": 227,
+        "other/charter/foreign (EY)": 10
+      }
+    },
+    {
+      "route": "ISB-UET",
+      "movements": 836,
+      "airlines": {
+        "Fly Jinnah": 429,
+        "Pakistan International Airlines": 291,
+        "SereneAir": 115,
+        "other/charter/foreign (PJ)": 1
+      }
+    },
+    {
+      "route": "KHI-UET",
+      "movements": 781,
+      "airlines": {
+        "Fly Jinnah": 455,
+        "Pakistan International Airlines": 319,
+        "SereneAir": 7
+      }
+    },
+    {
+      "route": "ISB-KDU",
+      "movements": 696,
+      "airlines": {
+        "Pakistan International Airlines": 462,
+        "Airblue": 220,
+        "SereneAir": 14
+      }
+    },
+    {
+      "route": "ISB-GIL",
+      "movements": 682,
+      "airlines": {
+        "Pakistan International Airlines": 682
+      }
+    },
+    {
+      "route": "PEW-KHI",
+      "movements": 657,
+      "airlines": {
+        "Fly Jinnah": 433,
+        "SereneAir": 126,
+        "Pakistan International Airlines": 92,
+        "AirSial": 3,
+        "Airblue": 2,
+        "other/charter/foreign (GF)": 1
+      }
+    },
+    {
+      "route": "KHI-PEW",
+      "movements": 642,
+      "airlines": {
+        "Fly Jinnah": 422,
+        "SereneAir": 138,
+        "Pakistan International Airlines": 81,
+        "other/charter/foreign (CA)": 1
+      }
+    },
+    {
+      "route": "KHI-SKZ",
+      "movements": 393,
+      "airlines": {
+        "Pakistan International Airlines": 393
+      }
+    },
+    {
+      "route": "KHI-MUX",
+      "movements": 337,
+      "airlines": {
+        "Pakistan International Airlines": 268,
+        "Airblue": 68,
+        "AirSial": 1
+      }
+    },
+    {
+      "route": "MUX-KHI",
+      "movements": 251,
+      "airlines": {
+        "Pakistan International Airlines": 232,
+        "Airblue": 13,
+        "Fly Jinnah": 4,
+        "SereneAir": 1,
+        "AirSial": 1
+      }
+    },
+    {
+      "route": "KHI-GWD",
+      "movements": 234,
+      "airlines": {
+        "Pakistan International Airlines": 232,
+        "Airblue": 1,
+        "SereneAir": 1
+      }
+    },
+    {
+      "route": "LHE-UET",
+      "movements": 209,
+      "airlines": {
+        "Pakistan International Airlines": 175,
+        "SereneAir": 33,
+        "other/charter/foreign (EY)": 1
+      }
+    },
+    {
+      "route": "ISB-SKZ",
+      "movements": 179,
+      "airlines": {
+        "Pakistan International Airlines": 179
+      }
+    },
+    {
+      "route": "KHI-LYP",
+      "movements": 163,
+      "airlines": {
+        "Pakistan International Airlines": 163
+      }
+    },
+    {
+      "route": "LHE-KDU",
+      "movements": 153,
+      "airlines": {
+        "Pakistan International Airlines": 102,
+        "Airblue": 51
+      }
+    },
+    {
+      "route": "KHI-TUK",
+      "movements": 138,
+      "airlines": {
+        "Pakistan International Airlines": 138
+      }
+    },
+    {
+      "route": "KHI-KDU",
+      "movements": 119,
+      "airlines": {
+        "Pakistan International Airlines": 100,
+        "Airblue": 19
+      }
+    },
+    {
+      "route": "ISB-LHE",
+      "movements": 68,
+      "airlines": {
+        "SereneAir": 18,
+        "Pakistan International Airlines": 15,
+        "other/charter/foreign (PJ)": 15,
+        "other/charter/foreign (?)": 6,
+        "Fly Jinnah": 5,
+        "AirSial": 4,
+        "Airblue": 4,
+        "other/charter/foreign (QR)": 1
+      }
+    },
+    {
+      "route": "ISB-CJL",
+      "movements": 35,
+      "airlines": {
+        "Pakistan International Airlines": 35
+      }
+    },
+    {
+      "route": "LHE-GIL",
+      "movements": 28,
+      "airlines": {
+        "Pakistan International Airlines": 28
+      }
+    },
+    {
+      "route": "ISB-PEW",
+      "movements": 16,
+      "airlines": {
+        "SereneAir": 12,
+        "Pakistan International Airlines": 3,
+        "other/charter/foreign (SV)": 1
+      }
+    },
+    {
+      "route": "PEW-ISB",
+      "movements": 13,
+      "airlines": {
+        "SereneAir": 12,
+        "Pakistan International Airlines": 1
+      }
+    },
+    {
+      "route": "LHE-ISB",
+      "movements": 11,
+      "airlines": {
+        "Pakistan International Airlines": 8,
+        "other/charter/foreign (TK)": 2,
+        "AirSial": 1
+      }
+    },
+    {
+      "route": "KHI-SKT",
+      "movements": 10,
+      "airlines": {
+        "AirSial": 7,
+        "Pakistan International Airlines": 3
+      }
+    },
+    {
+      "route": "MUX-LHE",
+      "movements": 5,
+      "airlines": {
+        "Pakistan International Airlines": 4,
+        "AirSial": 1
+      }
+    },
+    {
+      "route": "LHE-MUX",
+      "movements": 4,
+      "airlines": {
+        "Pakistan International Airlines": 4
+      }
+    },
+    {
+      "route": "ISB-MUX",
+      "movements": 4,
+      "airlines": {
+        "Pakistan International Airlines": 2,
+        "Airblue": 1,
+        "other/charter/foreign (PJ)": 1
+      }
+    },
+    {
+      "route": "PEW-LHE",
+      "movements": 3,
+      "airlines": {
+        "SereneAir": 3
+      }
+    },
+    {
+      "route": "LHE-DSK",
+      "movements": 2,
+      "airlines": {
+        "other/charter/foreign (FZ)": 2
+      }
+    },
+    {
+      "route": "PEW-KDU",
+      "movements": 1,
+      "airlines": {
+        "Pakistan International Airlines": 1
+      }
+    },
+    {
+      "route": "PEW-UET",
+      "movements": 1,
+      "airlines": {
+        "Pakistan International Airlines": 1
+      }
+    },
+    {
+      "route": "ISB-SKT",
+      "movements": 1,
+      "airlines": {
+        "Pakistan International Airlines": 1
+      }
+    },
+    {
+      "route": "ISB-SGI",
+      "movements": 1,
+      "airlines": {
+        "other/charter/foreign (HZ)": 1
+      }
+    },
+    {
+      "route": "MUX-UET",
+      "movements": 1,
+      "airlines": {
+        "Pakistan International Airlines": 1
+      }
+    },
+    {
+      "route": "MUX-ISB",
+      "movements": 1,
+      "airlines": {
+        "Pakistan International Airlines": 1
+      }
+    }
+  ],
+  "route_count": 38
+}

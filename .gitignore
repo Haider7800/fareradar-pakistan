@@ -1,0 +1,20 @@
+# Python
+backend/.venv/
+backend/**/__pycache__/
+backend/.pytest_cache/
+*.pyc
+.pytest_cache/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Local runtime
+.env
+*.db
+data/fareradar.db
+.DS_Store
+
+# Editor
+.idea/
+.vscode/

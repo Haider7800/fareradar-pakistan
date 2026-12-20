@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+import re
+
+from app.services.airports import CITY_ALIASES, KNOWN_FOREIGN, resolve_airport_token
+from app.services.data_store import airport_index
+
+IATA_RE = re.compile(r"\b([A-Za-z]{3})\b")
+WINDOW_RE = re.compile(r"\b(3|7|14|28)\s*(?:d|day|days)\b", re.I)
+UNDER_RE = re.compile(r"(?:under|below|less than|max(?:imum)?)\s*(?:pkr\s*)?([0-9][0-9,]*)", re.I)
+NONSTOP_RE = re.compile(r"\b(non[-\s]?stop|direct)\b", re.I)
+CHEAPEST_RE = re.compile(r"\b(cheapest|lowest|least expensive)\b", re.I)
+FASTEST_RE = re.compile(r"\b(fastest|shortest)\b", re.I)
+SPIKE_RE = re.compile(r"\b(spik(?:e|ing)|surge|why are flights|price increase)\b", re.I)
+COMPARE_RE = re.compile(r"\b(compare|vs\.?|versus)\b", re.I)
+
+
+def _find_airports(text: str) -> list[str]:
+    hits: list[tuple[int, str]] = []
+    lowered = text.lower()
+    occupied: list[tuple[int, int]] = []
+
+    def overlaps(start: int, end: int) -> bool:
+        return any(not (end <= a or start >= b) for a, b in occupied)
+
+    for city, code in sorted(CITY_ALIASES.items(), key=lambda item: -len(item[0])):
+        for match in re.finditer(rf"\b{re.escape(city)}\b", lowered):
+            if overlaps(match.start(), match.end()):
+                continue
+            hits.append((match.start(), code))
+            occupied.append((match.start(), match.end()))
+
+    for match in re.finditer(r"\b([A-Za-z]{3})\b", text):
+        code = match.group(1).upper()
+        if overlaps(match.start(), match.end()):
+            continue
+        known = code in airport_index() or code in KNOWN_FOREIGN
+        explicit_unknown = match.group(1).isupper() and code not in {"PKR", "THE", "AND", "FOR", "DAY"}
+        if known or explicit_unknown:
+            hits.append((match.start(), code))
+            occupied.append((match.start(), match.end()))
+
+    found: list[str] = []
+    for _, code in sorted(hits, key=lambda item: item[0]):
+        if code not in found:
+            found.append(code)
+    return found
+
+
+def parse_query(text: str) -> dict:
+    raw = (text or "").strip()
+    airports = _find_airports(raw)
+    window_match = WINDOW_RE.search(raw)
+    under_match = UNDER_RE.search(raw)
+    days = int(window_match.group(1)) if window_match else 7
+    max_price = int(under_match.group(1).replace(",", "")) if under_match else None
+    intent = "best_value"
+    if SPIKE_RE.search(raw):
+        intent = "surge"
+    elif COMPARE_RE.search(raw) and len(airports) >= 3:
+        intent = "compare"
+    elif CHEAPEST_RE.search(raw):
+        intent = "cheapest"
+    elif FASTEST_RE.search(raw):
+        intent = "fastest"
+
+    origin = airports[0] if airports else None
+    destination = airports[1] if len(airports) > 1 else None
+    compare_destination = None
+    if intent == "compare" and len(airports) >= 3:
+        # "Compare Islamabad to Skardu vs Gilgit" -> origin ISB, dest KDU, compare GIL
+        origin = airports[0]
+        destination = airports[1]
+        compare_destination = airports[2]
+
+    missing = []
+    if not origin:
+        missing.append("origin")
+    if not destination:
+        missing.append("destination")
+
+    return {
+        "raw": raw,
+        "intent": intent,
+        "origin": origin,
+        "destination": destination,
+        "compare_destination": compare_destination,
+        "days_to_departure": days,
+        "max_stops": 0 if NONSTOP_RE.search(raw) else None,
+        "max_price_pkr": max_price,
+        "missing_fields": missing,
+        "airports_mentioned": airports,
+    }

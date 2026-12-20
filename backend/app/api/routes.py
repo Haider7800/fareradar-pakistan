@@ -1,0 +1,229 @@
+from fastapi import APIRouter, HTTPException, Query
+
+from app.agent.orchestrator import run_agent
+from app.core.config import get_settings
+from app.db.session import SearchLog, ping_db, session_factory, utcnow
+from app.providers.snapshot import search_snapshot
+from app.schemas.models import AgentRequest, SearchRequest
+from app.services.airports import RouteValidationError, lookup_airports, validate_pk_route
+from app.services.analytics import airline_spread, caa_dashboard, corridor_lowest_fares, nonstop_premium, route_movements
+from app.services.budget import budget_snapshot
+from app.services.data_store import data_inventory, load_airports, load_fares, snapshot_routes
+from app.services.ranking import (
+    apply_filters,
+    cheapest,
+    deal_band,
+    fastest,
+    mark_pareto,
+    normalize_weights,
+    pareto_frontier,
+    price_distribution,
+    score_best_value,
+    value_of_time,
+)
+from app.services.surge import all_route_surge_kpis, route_surge_curve
+
+router = APIRouter(prefix="/api")
+
+
+def _log_search(origin: str, destination: str, mode: str, offer_count: int, credits: int) -> None:
+    db = session_factory()
+    try:
+        db.add(
+            SearchLog(
+                origin=origin,
+                destination=destination,
+                mode=mode,
+                offer_count=offer_count,
+                credits_spent=credits,
+                created_at=utcnow(),
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+
+@router.get("/health/live")
+def health_live():
+    return {"status": "ok"}
+
+
+@router.get("/health/ready")
+def health_ready():
+    ping_db()
+    inventory = data_inventory()
+    return {"status": "ready", "inventory": inventory}
+
+
+@router.get("/meta")
+def meta():
+    settings = get_settings()
+    return {
+        "product": "FareRadar Pakistan",
+        "scope": "Pakistan domestic scheduled airports only",
+        "mode": "live" if settings.live_fares_enabled else "snapshot",
+        "llm_enabled": settings.llm_ready,
+        "currency": "PKR",
+        "inventory": data_inventory(),
+        "budget": budget_snapshot(),
+        "examples": [
+            "Best value flight from Karachi to Lahore 7 days out",
+            "Cheapest nonstop flight from Lahore to Karachi under 30,000 PKR",
+            "Why are flights from Karachi to Multan spiking this week?",
+            "Compare Islamabad to Skardu vs Gilgit",
+        ],
+    }
+
+
+@router.get("/airports")
+def airports(q: str = Query(default="", max_length=40), limit: int = Query(default=23, ge=1, le=23)):
+    return {"airports": lookup_airports(q, limit) if q else load_airports()}
+
+
+@router.get("/corridors")
+def corridors():
+    return {
+        "snapshot_routes": snapshot_routes(),
+        "surge": all_route_surge_kpis(),
+        "lowest_fares": corridor_lowest_fares(),
+        "source_label": "Live airline and booking partner fare search snapshot (2026-12-20 PKT)",
+        "retrieved_at": "2026-12-20T04:30:00+05:00",
+    }
+
+
+@router.get("/surge")
+def surge(route: str | None = None):
+    if route:
+        route = route.upper()
+        origin, _, destination = route.partition("-")
+        try:
+            validate_pk_route(origin, destination)
+        except RouteValidationError as exc:
+            raise HTTPException(status_code=422, detail={"code": exc.code, "message": exc.message, "credits_spent": 0})
+        return route_surge_curve(route)
+    return {"routes": all_route_surge_kpis()}
+
+
+@router.get("/analytics/caa")
+def analytics_caa():
+    return caa_dashboard()
+
+
+@router.get("/fares/snapshot")
+def snapshot_fares(route: str | None = None, days_to_departure: int | None = None):
+    rows = load_fares()
+    if route:
+        rows = [row for row in rows if row["route"] == route.upper()]
+    if days_to_departure:
+        rows = [row for row in rows if row["days_to_departure"] == days_to_departure]
+    return {
+        "count": len(rows),
+        "currency": "PKR",
+        "source_label": "Live airline and booking partner fare search snapshot (2026-12-20 PKT)",
+        "retrieved_at": "2026-12-20T04:30:00+05:00",
+        "offers": rows,
+    }
+
+
+@router.post("/searches")
+def create_search(payload: SearchRequest):
+    origin = payload.origin.upper()
+    destination = payload.destination.upper()
+    try:
+        validate_pk_route(origin, destination)
+    except RouteValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": exc.code, "message": exc.message, "details": exc.details, "credits_spent": 0},
+        )
+
+    result = run_agent(
+        query=f"{origin} to {destination} {payload.days_to_departure or 7} days out",
+        price_weight=payload.price_weight,
+        duration_weight=payload.duration_weight,
+        stops_weight=payload.stops_weight,
+        hourly_rate_pkr=payload.hourly_rate_pkr,
+        prefer_live=payload.prefer_live,
+        origin=origin,
+        destination=destination,
+        days_to_departure=payload.days_to_departure,
+        departure_date=payload.departure_date,
+        max_stops=payload.max_stops,
+        max_price_pkr=payload.max_price_pkr,
+    )
+    search = result.get("search") or {}
+    offers = search.get("offers") or []
+    _log_search(origin, destination, result["mode"], len(offers), result.get("credits_spent") or 0)
+    dist = price_distribution(offers)
+    ranking = result.get("ranking") or {}
+    pick = ranking.get("pick")
+    return {
+        **result,
+        "distribution": dist,
+        "deal_band": deal_band(pick["price_pkr"], dist) if pick and dist else None,
+        "airline_spread": airline_spread(offers),
+        "nonstop_premium": nonstop_premium(offers),
+        "movements": route_movements(origin, destination),
+        "pareto": pareto_frontier(offers),
+        "weights": normalize_weights(payload.price_weight, payload.duration_weight, payload.stops_weight),
+    }
+
+
+@router.post("/agent/query")
+def agent_query(payload: AgentRequest):
+    result = run_agent(
+        query=payload.query,
+        price_weight=payload.price_weight,
+        duration_weight=payload.duration_weight,
+        stops_weight=payload.stops_weight,
+        hourly_rate_pkr=payload.hourly_rate_pkr,
+        prefer_live=payload.prefer_live,
+    )
+    if result.get("error") and result["error"].get("code") in {"DOMESTIC_ONLY", "UNKNOWN_AIRPORT", "SAME_AIRPORT", "MISSING_AIRPORT"}:
+        # Return 200 with structured error so the UI can show the trace, but make the rejection explicit.
+        result["credits_spent"] = 0
+    search = result.get("search") or {}
+    offers = search.get("offers") or []
+    parsed = result.get("parsed") or {}
+    if parsed.get("origin") and parsed.get("destination") and not result.get("error"):
+        _log_search(parsed["origin"], parsed["destination"], result["mode"], len(offers), result.get("credits_spent") or 0)
+    dist = price_distribution(offers)
+    ranking = result.get("ranking") or {}
+    pick = ranking.get("pick")
+    return {
+        **result,
+        "distribution": dist,
+        "deal_band": deal_band(pick["price_pkr"], dist) if pick and dist else None,
+        "airline_spread": airline_spread(offers),
+        "nonstop_premium": nonstop_premium(offers),
+        "movements": route_movements(parsed.get("origin") or "", parsed.get("destination") or "") if parsed.get("origin") else None,
+        "pareto": pareto_frontier(offers) if offers else [],
+    }
+
+
+@router.post("/rank")
+def rerank(payload: dict):
+    offers = payload.get("offers") or []
+    weights = normalize_weights(
+        payload.get("price_weight", 0.60),
+        payload.get("duration_weight", 0.25),
+        payload.get("stops_weight", 0.15),
+    )
+    hourly = float(payload.get("hourly_rate_pkr") or 1500)
+    scored = score_best_value(offers, weights)
+    return {
+        "weights": weights,
+        "ranked": mark_pareto(scored),
+        "pick": scored[0] if scored else None,
+        "cheapest": cheapest(offers),
+        "fastest": fastest(offers),
+        "pareto": pareto_frontier(offers),
+        "value_of_time": value_of_time(offers, hourly),
+        "distribution": price_distribution(offers),
+    }
+
+
+@router.get("/budget")
+def budget():
+    return budget_snapshot()
