@@ -4,6 +4,7 @@ Domestic flight fare intelligence and a LangChain tool-calling agent for Pakista
 
 **Student:** Hafiz Muhammad Haider Ali  
 **Programme:** BS Artificial Intelligence, Superior University  
+**Live app (Vercel):** https://fareradar-pakistan.vercel.app  
 **Scope:** Pakistan domestic journeys only. Both origin and destination must be scheduled Pakistani airports.
 
 FareRadar Pakistan compares real observed economy fares in PKR, shows advance-booking surge, ranks Best Value with an inspectable formula, and explains the recommendation from the returned records. It does not invent fares, and it does not claim a guaranteed cheapest ticket. The interface says **lowest returned fare**.
@@ -146,6 +147,8 @@ Interactive docs: `/docs`.
 - Compare Islamabad to Skardu vs Gilgit
 
 ## Live demo notes
+
+The app is deployed on Vercel at https://fareradar-pakistan.vercel.app (see vercel.json and api/index.py). It runs in snapshot mode unless SERPAPI_API_KEY is set, and the LangChain agent uses its deterministic tool pipeline unless LLM_ENABLED=true plus GEMINI_API_KEY or OPENAI_API_KEY are set. On Vercel the SQLite usage log lives in /tmp, so it resets between function instances.
 
 Default mode is the labelled snapshot. Every fare card shows PKR, stops, duration, airline, departure date, booking window, source label, and retrieval timestamp. Corridors without a snapshot row return an empty set and a coverage warning. CAA movement counts may still appear.
 
