@@ -57,3 +57,23 @@ FareRadar Pakistan displays only observed values from the files below. Derived f
 ## Map outline
 
 Pakistan outline coordinates are a simplified public boundary polygon used only for display. Airport markers use OurAirports latitude and longitude.
+
+## Air fare history by year — `data/pk_airfare_per_km_pbs_monthly.csv`, `data/pk_airfare_per_km_pbs_yearly.csv`
+
+- Source: Pakistan Bureau of Statistics (PBS), Monthly Bulletin of Statistics, table 7.10 "Intercity Consumer Prices".
+- Item: "Air Fare Economy Class Per Kilometer (National Average)", PKR per person per km.
+- What it measures: the official national-average economy air fare per kilometre. It is not the ticket price of one route.
+- Coverage: 36 months whose bulletin PDF was publicly downloadable (Aug–Nov 2019, and selected months from May 2021 to Jul 2024). Missing months are left out, not estimated.
+- August 2022: the city tables print 27.91 in most urban cells and 29.02 in the rest. The bulletin's own average table prints 29.02, which is used.
+- March and April 2024: the city tables and the urban average print 20.78, while the rural average table prints 32.48. The city-table value 20.78 is used.
+- June 2021: the city tables print 16.56, while the average table prints 19.79. The city-table value 16.56 is used.
+- 2019 bulletins: Open Data Pakistan mirror of the PBS Monthly Bulletin of Statistics, https://opendata.com.pk/dataset/monthly-bulletin-of-statistics-september-2019
+- 2021–2024 bulletins: PBS, https://www.pbs.gov.pk/publications/ (files under https://www.pbs.gov.pk/wp-content/uploads/2020/07/)
+- License: official government statistics. No separate open-data license is stated on the bulletin files. Cite PBS.
+- Built with `scripts/build_airfare_history.py`.
+
+## Trained fare model — `models/fare_model.json`, `models/fare_model_metrics.json`
+
+- Trained on `data/pk_domestic_fares_live_2026_12_20.csv` (258 real fares) with `scripts/train_fare_model.py`.
+- Gradient boosting regressor. Held-out test MAE PKR 4,775, RMSE PKR 8,180, R² 0.910, MAPE 11.7% (52 test fares).
+- Baseline (overall median) on the same test fares: MAE PKR 15,263.

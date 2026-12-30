@@ -115,3 +115,25 @@ Prepared 20 Dec 2026 (PKT). Every file here was downloaded from the source named
 ## Raw downloads (`raw/`)
 
 ourairports_airports.csv; openflights_routes.dat, openflights_airlines.dat, openflights_airports.dat; opendata_pk_flight_monitoring_data.xlsx; opendata_pk_airline_traffic_flow.xlsx; opendata_pk_airport_traffic_flow.xlsx; kaggle_Pakistan_Flight_Routes_Dataset.csv; kaggle_Pakistan_Flight_Routes_airlines.csv; github_sastishoppingstore_all_flight_data.csv, .json, web_researched_prices.json, consolidated_report_2026-07-11.txt; github_sastaticket_competition_anonymized_synthetic_train.csv; sastaticket_competition_README_says_synthetic.md.
+
+
+## 8. Air fare history by year (added 30 Dec 2026)
+
+- **Source:** Pakistan Bureau of Statistics, Monthly Bulletin of Statistics, table 7.10 "Intercity Consumer Prices", item "Air Fare Economy Class Per Kilometer (National Average)".
+- **Unit:** PKR per person per km. It is a per-km fare level, not a ticket price for one route.
+- **Why this source:** no public dataset of Pakistani domestic ticket prices by year was found. Kaggle and GitHub Pakistan fare files are single snapshots, synthetic, or have no license. PBS publishes this air-fare item every month, so it is the closest official yearly series.
+- **License:** official government statistics; no separate open license is stated on the files. Cite PBS.
+- **Monthly file:** `pk_airfare_per_km_pbs_monthly.csv`, 36 months.
+- **Yearly file:** `pk_airfare_per_km_pbs_yearly.csv`, calendar and fiscal years. Each yearly value is the average of the observed months in that year.
+
+| Calendar year | Months | Average PKR/km |
+|---|---:|---:|
+| 2019 | 4 | 23.96 |
+| 2021 | 8 | 19.12 |
+| 2022 | 9 | 26.51 |
+| 2023 | 8 | 28.95 |
+| 2024 | 7 | 29.50 |
+
+Highest calendar year: 2024 (29.50). Lowest calendar year: 2021 (19.12).
+
+Source notes kept in the monthly file: August 2022 uses 29.02 from the bulletin average table because city cells disagree (27.91 and 29.02). March–April 2024 use 20.78 from the city tables; the rural average table prints 32.48. June 2021 uses 16.56 from the city tables; the average table prints 19.79.
