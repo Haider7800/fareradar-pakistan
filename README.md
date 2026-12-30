@@ -2,7 +2,7 @@
 
 Domestic flight fare intelligence and a LangChain tool-calling agent for Pakistani scheduled airports.
 
-**Student:** Hafiz Muhammad Haider Ali  
+**Author:** Hafiz Muhammad Haider Ali, AI Engineer and BS Artificial Intelligence student  
 **Programme:** BS Artificial Intelligence, Superior University  
 **Live app (Vercel):** https://fareradar-pakistan.vercel.app  
 **Scope:** Pakistan domestic journeys only. Both origin and destination must be scheduled Pakistani airports.
@@ -22,6 +22,96 @@ Domestic travellers see different prices, durations, and stop patterns on the sa
 - Works out of the box in **Real-Snapshot / Local Agent Mode** with no API keys.
 - Switches to **Live API Mode** when `SERPAPI_API_KEY` is set, with an atomic credit budget.
 - Optionally uses Gemini or OpenAI through LangChain when `LLM_ENABLED=true` and a model key is set. If the model is unavailable, the same tools still run deterministically.
+- Answers **"which year were fares highest and lowest?"** from official PBS air-fare data, with a chart.
+- **Predicts a fare** with a machine-learning model trained on the fare dataset, and shows how accurate the model is.
+
+## How the agent works
+
+The agent is built with LangChain tools. Each question goes through tools, and every tool call is shown in the trace on the page.
+
+1. **Route question** (for example "Best value flight from Karachi to Lahore 7 days out"):
+   `validate_pk_route` → `check_api_budget` → `search_domestic_fares` → `compute_pareto_and_best_value` → `analyze_price_surge` → `explain_recommendation`
+2. **Year question** (for example "Which year were fares highest and lowest?"):
+   `fare_history_by_year` → `model_evaluation`
+3. **Prediction question** (for example "Predict fare from Karachi to Lahore on Airblue 7 days out"):
+   `validate_pk_route` → `predict_fare` → `model_evaluation`
+4. **Model question** (for example "How accurate is the trained model?"):
+   `model_evaluation` → `fare_history_by_year`
+
+If `LLM_ENABLED=true` and a Gemini or OpenAI key is set, a LangChain `create_agent` LLM chooses and calls the same tools. Without an LLM key, the agent picks the tools from the question with simple rules. Both ways use the same tools and the same data.
+
+## Live API mode
+
+By default the app uses the saved 20 Dec 2026 fare snapshot, so no key is needed.
+
+To use live Google Flights fares:
+
+1. Get a key from https://serpapi.com.
+2. Copy `.env.example` to `.env` and set `SERPAPI_API_KEY=your_key`.
+3. Restart the backend. The header shows **Live API**. Searches then call SerpApi, within the credit budget.
+
+The yearly chart and the trained model do not need any key.
+
+## Fare history by year (which year was high, which was low)
+
+There is no public dataset of Pakistani ticket prices for every year. The closest official series is from the **Pakistan Bureau of Statistics (PBS)**, Monthly Bulletin of Statistics, table 7.10: **"Air Fare Economy Class Per Kilometer (National Average)"**, in **PKR per person per km**. This is a fare level per kilometre, **not** the ticket price of one route.
+
+Yearly average of the months that are available:
+
+| Calendar year | Months found | Average air fare (PKR/km) |
+|---|---:|---:|
+| 2019 | 4 (Aug–Nov) | 23.96 |
+| 2021 | 8 | **19.12 (lowest)** |
+| 2022 | 9 | 26.51 |
+| 2023 | 8 | 28.95 |
+| 2024 | 7 | **29.50 (highest)** |
+
+- **Highest year:** 2024, 29.50 PKR/km.
+- **Lowest year:** 2021, 19.12 PKR/km.
+- Highest months: May, June and July 2024, 33.33 PKR/km. Lowest month: August 2021, 13.84 PKR/km.
+- By fiscal year (July–June), the highest is 2023-24 (29.10) and the lowest is 2021-22 (21.50), counting only fiscal years with at least 4 months.
+- 2020, 2025 and 2026 are not included because those bulletins were not publicly downloadable. No missing month was filled in.
+
+Files: `data/pk_airfare_per_km_pbs_monthly.csv`, `data/pk_airfare_per_km_pbs_yearly.csv`. Rebuild script: `scripts/build_airfare_history.py`.
+
+![Fare by year chart](docs/fare-by-year-chart.png)
+
+## Trained fare model
+
+- **Data:** `data/pk_domestic_fares_live_2026_12_20.csv`, 258 real economy fares.
+- **Target:** fare in PKR.
+- **Features:** route, airline, days to departure, stops, duration, departure hour.
+- **Split:** 80% train (206 rows) and 20% test (52 rows), stratified by route, seed 42.
+- **Choice:** gradient boosting had the lowest average error in 5-fold cross-validation on the training data.
+
+Held-out test results (52 fares the model did not see in training):
+
+| Model | MAE (PKR) | RMSE (PKR) | R² | MAPE |
+|---|---:|---:|---:|---:|
+| Baseline: overall median | 15,263 | 27,807 | -0.036 | 33.4% |
+| Baseline: median per route | 15,951 | 29,479 | -0.164 | 33.5% |
+| Ridge regression | 5,840 | 7,941 | 0.916 | 16.0% |
+| Random forest | 4,715 | 9,751 | 0.873 | 8.8% |
+| **Gradient boosting (selected)** | **4,775** | **8,180** | **0.910** | **11.7%** |
+
+The selected model cuts the average error from about PKR 15,300 (baseline) to about PKR 4,800. The model is saved as `models/fare_model.json`, and the app predicts with plain Python, so scikit-learn is not needed to run the app.
+
+Train again:
+
+```bash
+pip install scikit-learn pandas
+python scripts/train_fare_model.py
+```
+
+![Trained model results](docs/trained-model-results.png)
+
+## New API endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/fares/history?period=calendar` | PBS air fare per km by year, highest and lowest years, monthly data (`period=fiscal` also works) |
+| GET | `/api/model/metrics` | Held-out metrics, baselines, feature importance, held-out predictions |
+| POST | `/api/model/predict` | Predict a fare: `{"origin":"KHI","destination":"LHE","airline":"Airblue","days_to_departure":7,"stops":0}` |
 
 ## Verified snapshot findings
 
@@ -119,7 +209,7 @@ cd backend
 pytest -q
 ```
 
-The suite covers domestic-only validation, unknown airports, Best Value math from the specification worked example, Pareto dominance, real KHI→LHE and LHE→KHI surge percentages, parser examples, and the six-step agent trace.
+The suite covers the yearly fare history, the trained model against the baselines, fare prediction, domestic-only validation, unknown airports, Best Value math from the specification worked example, Pareto dominance, real KHI→LHE and LHE→KHI surge percentages, parser examples, and the six-step agent trace.
 
 ## API
 
@@ -136,6 +226,9 @@ The suite covers domestic-only validation, unknown airports, Best Value math fro
 | POST | `/api/agent/query` | Natural-language agent query with tool trace |
 | POST | `/api/rank` | Re-rank an already returned set; no provider call |
 | GET | `/api/budget` | Credit ledger |
+| GET | `/api/fares/history` | Air fare per km by year (PBS) |
+| GET | `/api/model/metrics` | Trained model results |
+| POST | `/api/model/predict` | Fare prediction from the trained model |
 
 Interactive docs: `/docs`.
 
@@ -145,6 +238,9 @@ Interactive docs: `/docs`.
 - Cheapest nonstop flight from Lahore to Karachi under 30,000 PKR
 - Why are flights from Karachi to Multan spiking this week?
 - Compare Islamabad to Skardu vs Gilgit
+- Which year were fares highest and lowest?
+- Predict fare from Karachi to Lahore on Airblue 7 days out
+- How accurate is the trained model?
 
 ## Live demo notes
 
