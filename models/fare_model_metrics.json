@@ -1,0 +1,612 @@
+{
+  "trained_at_utc": "2026-12-30T16:19:32+00:00",
+  "dataset": "data/pk_domestic_fares_live_2026_12_20.csv",
+  "rows_total": 258,
+  "rows_train": 206,
+  "rows_test": 52,
+  "split": "80/20 random split, stratified by route, random_state=42",
+  "target": "price_pkr",
+  "features": [
+    "route",
+    "airline",
+    "days_to_departure",
+    "stops",
+    "duration_minutes",
+    "dep_hour"
+  ],
+  "sklearn_version": "1.10.0",
+  "python_version": "3.12.16",
+  "cv": {
+    "ridge_regression": {
+      "mean_mae_pkr": 9068.4,
+      "fold_mae_pkr": [
+        7952.4,
+        13092.6,
+        9136.9,
+        7266.6,
+        7893.3
+      ]
+    },
+    "random_forest": {
+      "mean_mae_pkr": 6222.8,
+      "fold_mae_pkr": [
+        5261.4,
+        8699.8,
+        6775.6,
+        4360.4,
+        6016.7
+      ]
+    },
+    "gradient_boosting": {
+      "mean_mae_pkr": 6181.7,
+      "fold_mae_pkr": [
+        5182.7,
+        8128.0,
+        5987.0,
+        5105.8,
+        6505.0
+      ]
+    },
+    "baseline_route_median": {
+      "mean_mae_pkr": 15706.0
+    }
+  },
+  "test": {
+    "baseline_global_median": {
+      "mae_pkr": 15263.1,
+      "rmse_pkr": 27806.6,
+      "r2": -0.0357,
+      "mape_pct": 33.41
+    },
+    "baseline_route_median": {
+      "mae_pkr": 15950.6,
+      "rmse_pkr": 29479.1,
+      "r2": -0.164,
+      "mape_pct": 33.52
+    },
+    "ridge_regression": {
+      "mae_pkr": 5840.3,
+      "rmse_pkr": 7941.2,
+      "r2": 0.9155,
+      "mape_pct": 16.0
+    },
+    "random_forest": {
+      "mae_pkr": 4715.2,
+      "rmse_pkr": 9750.7,
+      "r2": 0.8726,
+      "mape_pct": 8.75
+    },
+    "gradient_boosting": {
+      "mae_pkr": 4774.9,
+      "rmse_pkr": 8179.8,
+      "r2": 0.9104,
+      "mape_pct": 11.74
+    }
+  },
+  "selected_model": "gradient_boosting",
+  "feature_importance": {
+    "stops": 0.4167,
+    "duration_minutes": 0.2978,
+    "days_to_departure": 0.1586,
+    "dep_hour": 0.0469,
+    "airline": 0.0422,
+    "route": 0.0379
+  },
+  "heldout_predictions": [
+    {
+      "route": "KHI-ISB",
+      "airline": "Air Sial",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 31510,
+      "predicted_pkr": 35854
+    },
+    {
+      "route": "LHE-KHI",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 24269,
+      "predicted_pkr": 24805
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Airblue",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 36220,
+      "predicted_pkr": 36425
+    },
+    {
+      "route": "KHI-LHE",
+      "airline": "Airblue",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 25300,
+      "predicted_pkr": 25508
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 40732,
+      "predicted_pkr": 40902
+    },
+    {
+      "route": "KHI-LHE",
+      "airline": "Air Sial",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 40190,
+      "predicted_pkr": 47866
+    },
+    {
+      "route": "KHI-LHE",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 23690,
+      "predicted_pkr": 23211
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 30849,
+      "predicted_pkr": 30892
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Air Sial",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 29650,
+      "predicted_pkr": 35028
+    },
+    {
+      "route": "ISB-KDU",
+      "airline": "Air Sial",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 25645,
+      "predicted_pkr": 16071
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Air Sial",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 39570,
+      "predicted_pkr": 40018
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 23690,
+      "predicted_pkr": 29159
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Airblue",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 23400,
+      "predicted_pkr": 25397
+    },
+    {
+      "route": "KHI-UET",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 3,
+      "stops": 1,
+      "actual_pkr": 72091,
+      "predicted_pkr": 99861
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 7,
+      "stops": 0,
+      "actual_pkr": 40732,
+      "predicted_pkr": 40040
+    },
+    {
+      "route": "LHE-ISB",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 7,
+      "stops": 1,
+      "actual_pkr": 106181,
+      "predicted_pkr": 104859
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Air Sial",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 25930,
+      "predicted_pkr": 27421
+    },
+    {
+      "route": "LHE-KHI",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 25719,
+      "predicted_pkr": 37007
+    },
+    {
+      "route": "LHE-KHI",
+      "airline": "Air Sial",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 38925,
+      "predicted_pkr": 40300
+    },
+    {
+      "route": "LHE-ISB",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 13885,
+      "predicted_pkr": 11557
+    },
+    {
+      "route": "KHI-MUX",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 21179,
+      "predicted_pkr": 23839
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Air Sial",
+      "days_to_departure": 7,
+      "stops": 0,
+      "actual_pkr": 44505,
+      "predicted_pkr": 39595
+    },
+    {
+      "route": "KHI-LHE",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 25719,
+      "predicted_pkr": 30042
+    },
+    {
+      "route": "ISB-GIL",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 20553,
+      "predicted_pkr": 21434
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Airblue",
+      "days_to_departure": 7,
+      "stops": 0,
+      "actual_pkr": 36220,
+      "predicted_pkr": 34197
+    },
+    {
+      "route": "KHI-UET",
+      "airline": "Air Sial",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 20000,
+      "predicted_pkr": 20251
+    },
+    {
+      "route": "LHE-KHI",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 24269,
+      "predicted_pkr": 27219
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 27361,
+      "predicted_pkr": 37680
+    },
+    {
+      "route": "ISB-KDU",
+      "airline": "Air Sial",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 25645,
+      "predicted_pkr": 16478
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Airblue",
+      "days_to_departure": 7,
+      "stops": 0,
+      "actual_pkr": 39550,
+      "predicted_pkr": 38510
+    },
+    {
+      "route": "LHE-ISB",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 14,
+      "stops": 1,
+      "actual_pkr": 94411,
+      "predicted_pkr": 95379
+    },
+    {
+      "route": "LHE-KHI",
+      "airline": "Air Sial",
+      "days_to_departure": 7,
+      "stops": 0,
+      "actual_pkr": 43885,
+      "predicted_pkr": 43717
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Air Sial",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 32725,
+      "predicted_pkr": 39018
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 43938,
+      "predicted_pkr": 39900
+    },
+    {
+      "route": "LHE-KHI",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 63243,
+      "predicted_pkr": 46814
+    },
+    {
+      "route": "KHI-LHE",
+      "airline": "Airblue",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 34100,
+      "predicted_pkr": 33517
+    },
+    {
+      "route": "KHI-PEW",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 7,
+      "stops": 2,
+      "actual_pkr": 141208,
+      "predicted_pkr": 138519
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 51193,
+      "predicted_pkr": 52002
+    },
+    {
+      "route": "KHI-UET",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 28,
+      "stops": 1,
+      "actual_pkr": 63021,
+      "predicted_pkr": 47879
+    },
+    {
+      "route": "LHE-KHI",
+      "airline": "Air Sial",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 35825,
+      "predicted_pkr": 41924
+    },
+    {
+      "route": "LHE-KHI",
+      "airline": "Airblue",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 39550,
+      "predicted_pkr": 40867
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Airblue",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 32900,
+      "predicted_pkr": 34996
+    },
+    {
+      "route": "LHE-KHI",
+      "airline": "Airblue",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 36220,
+      "predicted_pkr": 32467
+    },
+    {
+      "route": "KHI-LHE",
+      "airline": "Airblue",
+      "days_to_departure": 7,
+      "stops": 0,
+      "actual_pkr": 31250,
+      "predicted_pkr": 33763
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 28335,
+      "predicted_pkr": 30198
+    },
+    {
+      "route": "KHI-LHE",
+      "airline": "Air Sial",
+      "days_to_departure": 28,
+      "stops": 0,
+      "actual_pkr": 28410,
+      "predicted_pkr": 24417
+    },
+    {
+      "route": "ISB-KHI",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 51193,
+      "predicted_pkr": 41885
+    },
+    {
+      "route": "KHI-LHE",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 3,
+      "stops": 0,
+      "actual_pkr": 41043,
+      "predicted_pkr": 37769
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 30849,
+      "predicted_pkr": 36319
+    },
+    {
+      "route": "KHI-PEW",
+      "airline": "Pakistan International Airlines",
+      "days_to_departure": 14,
+      "stops": 2,
+      "actual_pkr": 155778,
+      "predicted_pkr": 119830
+    },
+    {
+      "route": "KHI-ISB",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 7,
+      "stops": 0,
+      "actual_pkr": 40758,
+      "predicted_pkr": 41316
+    },
+    {
+      "route": "KHI-LHE",
+      "airline": "Fly Jinnah",
+      "days_to_departure": 14,
+      "stops": 0,
+      "actual_pkr": 28899,
+      "predicted_pkr": 32566
+    }
+  ],
+  "known_routes": [
+    "ISB-GIL",
+    "ISB-KDU",
+    "ISB-KHI",
+    "KHI-ISB",
+    "KHI-LHE",
+    "KHI-MUX",
+    "KHI-PEW",
+    "KHI-UET",
+    "LHE-ISB",
+    "LHE-KHI"
+  ],
+  "known_airlines": [
+    "Air Sial",
+    "Airblue",
+    "Fly Jinnah",
+    "Pakistan International Airlines"
+  ],
+  "route_defaults": {
+    "ISB-GIL": {
+      "duration_minutes": 75,
+      "airlines": [
+        "Pakistan International Airlines"
+      ]
+    },
+    "ISB-KDU": {
+      "duration_minutes": 70,
+      "airlines": [
+        "Air Sial",
+        "Airblue",
+        "Pakistan International Airlines"
+      ]
+    },
+    "ISB-KHI": {
+      "duration_minutes": 120,
+      "airlines": [
+        "Air Sial",
+        "Airblue",
+        "Fly Jinnah",
+        "Pakistan International Airlines"
+      ]
+    },
+    "KHI-ISB": {
+      "duration_minutes": 115,
+      "airlines": [
+        "Air Sial",
+        "Airblue",
+        "Fly Jinnah",
+        "Pakistan International Airlines"
+      ]
+    },
+    "KHI-LHE": {
+      "duration_minutes": 105,
+      "airlines": [
+        "Air Sial",
+        "Airblue",
+        "Fly Jinnah",
+        "Pakistan International Airlines"
+      ]
+    },
+    "KHI-MUX": {
+      "duration_minutes": 85,
+      "airlines": [
+        "Fly Jinnah",
+        "Pakistan International Airlines"
+      ]
+    },
+    "KHI-PEW": {
+      "duration_minutes": 115,
+      "airlines": [
+        "Fly Jinnah",
+        "Pakistan International Airlines"
+      ]
+    },
+    "KHI-UET": {
+      "duration_minutes": 82,
+      "airlines": [
+        "Air Sial",
+        "Fly Jinnah",
+        "Pakistan International Airlines"
+      ]
+    },
+    "LHE-ISB": {
+      "duration_minutes": 45,
+      "airlines": [
+        "Fly Jinnah",
+        "Pakistan International Airlines"
+      ]
+    },
+    "LHE-KHI": {
+      "duration_minutes": 115,
+      "airlines": [
+        "Air Sial",
+        "Airblue",
+        "Fly Jinnah",
+        "Pakistan International Airlines"
+      ]
+    }
+  }
+}
