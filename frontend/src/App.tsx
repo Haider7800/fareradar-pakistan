@@ -3,6 +3,7 @@ import { askAgent, fetchAirports, fetchCaa, fetchCorridors, fetchMeta, fetchSurg
 import AirlineSpread from "./charts/AirlineSpread";
 import CaaAnalytics from "./charts/CaaAnalytics";
 import DealRadar from "./charts/DealRadar";
+import FareHistoryPanel from "./charts/FareHistoryPanel";
 import PakistanMap from "./charts/PakistanMap";
 import ParetoChart from "./charts/ParetoChart";
 import SurgeChart from "./charts/SurgeChart";
@@ -12,7 +13,7 @@ import type { Airport, CorridorKpi, Meta, Offer, SearchResponse, SurgeCurve } fr
 const WINDOWS = [28, 14, 7, 3];
 
 export default function App() {
-  const [tab, setTab] = useState<"radar" | "caa">("radar");
+  const [tab, setTab] = useState<"radar" | "caa" | "history">("radar");
   const [meta, setMeta] = useState<Meta | null>(null);
   const [airports, setAirports] = useState<Airport[]>([]);
   const [corridors, setCorridors] = useState<CorridorKpi[]>([]);
@@ -184,6 +185,9 @@ export default function App() {
           <button className={`px-3 py-2 rounded-full border ${tab === "caa" ? "border-[var(--cyan)]" : "border-[var(--line)]"}`} onClick={() => setTab("caa")}>
             CAA intelligence
           </button>
+          <button className={`px-3 py-2 rounded-full border ${tab === "history" ? "border-[var(--rose)]" : "border-[var(--line)]"}`} onClick={() => setTab("history")}>
+            Fare history &amp; trained model
+          </button>
         </div>
 
         <form
@@ -261,6 +265,8 @@ export default function App() {
 
       {tab === "caa" ? (
         <CaaAnalytics data={caa} />
+      ) : tab === "history" ? (
+        <FareHistoryPanel />
       ) : (
         <>
           <section className="grid md:grid-cols-4 gap-3">
@@ -333,6 +339,32 @@ export default function App() {
             </div>
           </section>
 
+          {(result?.fare_history || result?.prediction) && (
+            <section className="panel p-5 md:p-6" id="agent-insight">
+              <p className="text-xs tracking-[0.22em] uppercase text-[var(--rose)]">Agent answer</p>
+              {result?.fare_history && (
+                <>
+                  <h2 className="text-2xl mt-1">Fare high and low by year</h2>
+                  <p className="mt-2">{result.fare_history.finding}</p>
+                  <p className="muted text-sm mt-1">
+                    Unit: {result.fare_history.unit}. Source: {result.fare_history.source.publisher}, {result.fare_history.source.publication}.
+                    Open the “Fare history &amp; trained model” tab for the chart.
+                  </p>
+                </>
+              )}
+              {result?.prediction && (
+                <>
+                  <h2 className="text-2xl mt-1">Predicted fare</h2>
+                  <p className="mt-2 text-xl text-[var(--emerald)]">{pkr(result.prediction.predicted_fare_pkr)}</p>
+                  <p className="muted text-sm">
+                    {result.prediction.route} · {result.prediction.airline} · {result.prediction.days_to_departure} days out · {result.prediction.stops} stop(s) ·{" "}
+                    typical error ±{pkr(result.prediction.typical_error_mae_pkr)}. {result.prediction.disclaimer}
+                  </p>
+                </>
+              )}
+            </section>
+          )}
+
           <SurgeChart curve={curve} corridors={corridors} selectedRoute={selectedRoute} onSelectRoute={selectRoute} />
           <ParetoChart
             offers={displayOffers}
@@ -384,7 +416,7 @@ export default function App() {
       )}
 
       <footer className="muted text-xs pb-8">
-        Sources: OurAirports (public domain), 20 Dec 2026 PKT fare snapshot, Pakistan CAA via Open Data Pakistan (CC BY), OpenFlights (ODbL).
+        Sources: OurAirports (public domain), 20 Dec 2026 PKT fare snapshot, Pakistan Bureau of Statistics Monthly Bulletin of Statistics (air fare per km), Pakistan CAA via Open Data Pakistan (CC BY), OpenFlights (ODbL).
         Lowest returned fare is not a guaranteed cheapest ticket. Verify the final price with the seller.
       </footer>
     </div>

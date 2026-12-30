@@ -72,3 +72,21 @@ export async function rerank(payload: {
     }),
   );
 }
+
+export async function fetchFareHistory(period: "calendar" | "fiscal" = "calendar"): Promise<any> {
+  return readJson(await fetch(`/api/fares/history?period=${period}`));
+}
+
+export async function fetchModelMetrics(): Promise<any> {
+  return readJson(await fetch("/api/model/metrics"));
+}
+
+export async function predictFare(payload: Record<string, unknown>): Promise<any> {
+  return readJson(
+    await fetch("/api/model/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  );
+}

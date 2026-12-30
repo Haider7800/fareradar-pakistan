@@ -85,6 +85,10 @@ export type Distribution = {
 };
 
 export type SearchResponse = {
+  fare_history?: any;
+  prediction?: any;
+  model_evaluation?: any;
+  intent?: string;
   mode: string;
   pipeline?: string;
   credits_spent: number;
