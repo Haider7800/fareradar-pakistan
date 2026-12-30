@@ -22,6 +22,8 @@ from app.services.ranking import (
     value_of_time,
 )
 from app.services.surge import route_surge_curve
+from app.services.fare_history import fare_history
+from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
 
 
 def _dump(payload: dict) -> str:
@@ -237,6 +239,92 @@ def explain_recommendation_tool() -> str:
     return _dump({"explanation": explanation, "summary": output})
 
 
+@tool
+def fare_history_by_year_tool(period_type: str = "calendar") -> str:
+    """Return the official PBS economy air fare per km by year, with the highest and lowest years and chart data."""
+    runtime = get_runtime()
+    history = fare_history(period_type)
+    runtime.fare_history = history
+    output = {
+        "period_type": history["period_type"],
+        "unit": history["unit"],
+        "highest_year": history["highest_year"]["period"],
+        "highest_year_mean_pkr_per_km": history["highest_year"]["mean_airfare_pkr_per_km"],
+        "lowest_year": history["lowest_year"]["period"],
+        "lowest_year_mean_pkr_per_km": history["lowest_year"]["mean_airfare_pkr_per_km"],
+        "years": [
+            {"period": y["period"], "mean_pkr_per_km": y["mean_airfare_pkr_per_km"], "months_observed": y["months_observed"]}
+            for y in history["years"]
+        ],
+        "finding": history["finding"],
+        "source": history["source"]["publisher"] + ", " + history["source"]["publication"],
+    }
+    record_step("fare_history_by_year", {"period_type": period_type}, output)
+    return _dump(output)
+
+
+@tool
+def predict_fare_tool(
+    route: str,
+    airline: str = "",
+    days_to_departure: int = 7,
+    stops: int = 0,
+    duration_minutes: int = 0,
+    dep_hour: float = 12.0,
+) -> str:
+    """Predict a domestic economy fare in PKR with the trained gradient boosting model."""
+    runtime = get_runtime()
+    try:
+        result = predict_fare(
+            route=route,
+            airline=airline or "Airblue",
+            days_to_departure=days_to_departure,
+            stops=stops,
+            duration_minutes=duration_minutes or None,
+            dep_hour=dep_hour,
+        )
+    except ModelUnavailable as exc:
+        result = {"error": str(exc)}
+    runtime.prediction = result
+    record_step(
+        "predict_fare",
+        {
+            "route": route,
+            "airline": airline,
+            "days_to_departure": days_to_departure,
+            "stops": stops,
+        },
+        result,
+        status="error" if "error" in result else "ok",
+    )
+    return _dump(result)
+
+
+@tool
+def model_evaluation_tool() -> str:
+    """Return held-out test metrics of the trained fare model compared with simple baselines."""
+    runtime = get_runtime()
+    try:
+        summary = model_summary()
+        output = {
+            "selected_model": summary["selected_model"],
+            "rows_train": summary["rows_train"],
+            "rows_test": summary["rows_test"],
+            "split": summary["split"],
+            "test_metrics": summary["test"],
+            "cv": summary["cv"],
+            "feature_importance": summary["feature_importance"],
+        }
+        status = "ok"
+    except ModelUnavailable as exc:
+        summary = {"error": str(exc)}
+        output = summary
+        status = "error"
+    runtime.model_evaluation = summary
+    record_step("model_evaluation", {}, output, status=status)
+    return _dump(output)
+
+
 TOOLS = [
     validate_pk_route_tool,
     check_api_budget_tool,
@@ -244,4 +332,7 @@ TOOLS = [
     compute_pareto_and_best_value_tool,
     analyze_price_surge_tool,
     explain_recommendation_tool,
+    fare_history_by_year_tool,
+    predict_fare_tool,
+    model_evaluation_tool,
 ]

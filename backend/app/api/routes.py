@@ -22,6 +22,8 @@ from app.services.ranking import (
     value_of_time,
 )
 from app.services.surge import all_route_surge_kpis, route_surge_curve
+from app.services.fare_history import fare_history
+from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
 
 router = APIRouter(prefix="/api")
 
@@ -72,6 +74,8 @@ def meta():
             "Cheapest nonstop flight from Lahore to Karachi under 30,000 PKR",
             "Why are flights from Karachi to Multan spiking this week?",
             "Compare Islamabad to Skardu vs Gilgit",
+            "Which year were fares highest and lowest?",
+            "Predict fare from Karachi to Lahore on Airblue 7 days out",
         ],
     }
 
@@ -222,6 +226,48 @@ def rerank(payload: dict):
         "value_of_time": value_of_time(offers, hourly),
         "distribution": price_distribution(offers),
     }
+
+
+@router.get("/fares/history")
+def fares_history(period: str = Query(default="calendar", pattern="^(calendar|fiscal)$")):
+    """PBS economy air fare per km by year, with highest and lowest years and monthly chart data."""
+    return fare_history(period)
+
+
+@router.get("/model/metrics")
+def model_metrics():
+    """Held-out metrics of the trained fare model, baselines, and held-out predictions."""
+    try:
+        return model_summary()
+    except ModelUnavailable as exc:
+        raise HTTPException(status_code=503, detail={"code": "MODEL_UNAVAILABLE", "message": str(exc)})
+
+
+@router.post("/model/predict")
+def model_predict(payload: dict):
+    """Predict a domestic economy fare with the trained model. Uses no API credits."""
+    origin = str(payload.get("origin") or "").upper()
+    destination = str(payload.get("destination") or "").upper()
+    route = str(payload.get("route") or f"{origin}-{destination}").upper()
+    o, _, d = route.partition("-")
+    try:
+        validate_pk_route(o, d)
+    except RouteValidationError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": exc.message, "credits_spent": 0})
+    try:
+        days = int(payload.get("days_to_departure") or 7)
+        stops = int(payload.get("stops") or 0)
+        duration = payload.get("duration_minutes")
+        dep_hour = float(payload.get("dep_hour") if payload.get("dep_hour") is not None else 12.0)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail={"code": "BAD_INPUT", "message": "days_to_departure, stops, duration_minutes and dep_hour must be numbers."})
+    if days < 0 or days > 365 or stops < 0 or stops > 3 or not (0 <= dep_hour < 24):
+        raise HTTPException(status_code=422, detail={"code": "BAD_INPUT", "message": "Check days_to_departure (0-365), stops (0-3) and dep_hour (0-24)."})
+    airline = str(payload.get("airline") or "Airblue")
+    try:
+        return predict_fare(route, airline, days, stops, float(duration) if duration else None, dep_hour)
+    except ModelUnavailable as exc:
+        raise HTTPException(status_code=503, detail={"code": "MODEL_UNAVAILABLE", "message": str(exc)})
 
 
 @router.get("/budget")

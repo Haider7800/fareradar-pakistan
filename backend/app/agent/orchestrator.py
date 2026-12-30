@@ -7,6 +7,9 @@ from app.agent.tools import (
     check_api_budget_tool,
     compute_pareto_and_best_value_tool,
     explain_recommendation_tool,
+    fare_history_by_year_tool,
+    model_evaluation_tool,
+    predict_fare_tool,
     search_domestic_fares_tool,
     validate_pk_route_tool,
 )
@@ -20,6 +23,10 @@ Rules:
 - Call tools in this order: validate_pk_route_tool, check_api_budget_tool, search_domestic_fares_tool, compute_pareto_and_best_value_tool, analyze_price_surge_tool, explain_recommendation_tool.
 - Quote only numbers returned by tools.
 - If validation fails, stop and report the error. Zero API credits must be spent.
+- If the user asks which year fares were high or low, or about fare history by year, call fare_history_by_year_tool and report its highest and lowest years.
+- If the user asks to predict or estimate a fare, call predict_fare_tool with route ORIGIN-DESTINATION.
+- If the user asks about the trained model accuracy, call model_evaluation_tool.
+- The yearly series is the PBS economy air fare per km (PKR per person per km), not a ticket price. Say so.
 """
 
 
@@ -47,6 +54,57 @@ def _run_deterministic(runtime: AgentRuntime) -> None:
     )
     analyze_price_surge_tool.invoke({"origin": origin, "destination": destination})
     explain_recommendation_tool.invoke({})
+
+
+def _run_history(runtime: AgentRuntime) -> None:
+    period = "fiscal" if "fiscal" in runtime.query.lower() else "calendar"
+    fare_history_by_year_tool.invoke({"period_type": period})
+    model_evaluation_tool.invoke({})
+
+
+def _run_prediction(runtime: AgentRuntime) -> None:
+    parsed = runtime.parsed
+    origin = parsed.get("origin") or ""
+    destination = parsed.get("destination") or ""
+    days = int(parsed.get("days_to_departure") or 7)
+    validate_pk_route_tool.invoke({"origin": origin, "destination": destination})
+    if runtime.error:
+        return
+    airline = parsed.get("airline") or ""
+    if not airline:
+        # Use the airline of the lowest snapshot fare on this route and window when the user names none.
+        search_domestic_fares_tool.invoke(
+            {"origin": origin, "destination": destination, "days_to_departure": days, "departure_date": ""}
+        )
+        offers = (runtime.search or {}).get("offers") or []
+        if offers:
+            airline = min(offers, key=lambda o: o["price_pkr"])["airline"]
+    predict_fare_tool.invoke(
+        {
+            "route": f"{origin}-{destination}",
+            "airline": airline,
+            "days_to_departure": days,
+            "stops": int(parsed.get("max_stops") or 0),
+        }
+    )
+    model_evaluation_tool.invoke({})
+
+
+def _run_model_results(runtime: AgentRuntime) -> None:
+    model_evaluation_tool.invoke({})
+    fare_history_by_year_tool.invoke({"period_type": "calendar"})
+
+
+def _dispatch(runtime: AgentRuntime) -> None:
+    intent = runtime.parsed.get("intent")
+    if intent == "fare_history":
+        _run_history(runtime)
+    elif intent == "predict_fare":
+        _run_prediction(runtime)
+    elif intent == "model_results":
+        _run_model_results(runtime)
+    else:
+        _run_deterministic(runtime)
 
 
 def _try_llm(runtime: AgentRuntime) -> str | None:
@@ -139,10 +197,10 @@ def run_agent(
                 # LLM failed or skipped tools: run the same LangChain tools deterministically.
                 runtime.trace.clear()
                 runtime.error = None
-                _run_deterministic(runtime)
+                _dispatch(runtime)
                 pipeline = "deterministic_langchain_tools_after_llm_fallback"
         else:
-            _run_deterministic(runtime)
+            _dispatch(runtime)
     finally:
         reset_runtime(token)
 
@@ -164,4 +222,8 @@ def run_agent(
         "explanation": runtime.explanation,
         "weights": runtime.weights,
         "hourly_rate_pkr": hourly_rate_pkr,
+        "intent": parsed.get("intent"),
+        "fare_history": runtime.fare_history,
+        "prediction": runtime.prediction,
+        "model_evaluation": runtime.model_evaluation,
     }

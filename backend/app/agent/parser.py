@@ -13,6 +13,19 @@ CHEAPEST_RE = re.compile(r"\b(cheapest|lowest|least expensive)\b", re.I)
 FASTEST_RE = re.compile(r"\b(fastest|shortest)\b", re.I)
 SPIKE_RE = re.compile(r"\b(spik(?:e|ing)|surge|why are flights|price increase)\b", re.I)
 COMPARE_RE = re.compile(r"\b(compare|vs\.?|versus)\b", re.I)
+YEAR_RE = re.compile(r"\b(years?|yearly|annual|history|historical|over time|trend)\b", re.I)
+PREDICT_RE = re.compile(r"\b(predict|prediction|estimate|estimated fare|forecast)\b", re.I)
+MODEL_RE = re.compile(r"\b(model|accuracy|trained|machine learning|mae|rmse)\b", re.I)
+AIRLINE_WORDS = [
+    ("pakistan international", "Pakistan International Airlines"),
+    ("pia", "Pakistan International Airlines"),
+    ("airblue", "Airblue"),
+    ("air blue", "Airblue"),
+    ("air sial", "Air Sial"),
+    ("airsial", "Air Sial"),
+    ("fly jinnah", "Fly Jinnah"),
+    ("serene", "Serene Air"),
+]
 
 
 def _find_airports(text: str) -> list[str]:
@@ -55,7 +68,13 @@ def parse_query(text: str) -> dict:
     days = int(window_match.group(1)) if window_match else 7
     max_price = int(under_match.group(1).replace(",", "")) if under_match else None
     intent = "best_value"
-    if SPIKE_RE.search(raw):
+    if YEAR_RE.search(raw) and re.search(r"\b(fare|fares|price|prices|high|low|expensive|cheap)\b", raw, re.I):
+        intent = "fare_history"
+    elif PREDICT_RE.search(raw):
+        intent = "predict_fare"
+    elif MODEL_RE.search(raw) and not airports:
+        intent = "model_results"
+    elif SPIKE_RE.search(raw):
         intent = "surge"
     elif COMPARE_RE.search(raw) and len(airports) >= 3:
         intent = "compare"
@@ -73,11 +92,21 @@ def parse_query(text: str) -> dict:
         destination = airports[1]
         compare_destination = airports[2]
 
+    airline = None
+    lowered = raw.lower()
+    for word, name in AIRLINE_WORDS:
+        if re.search(rf"\b{re.escape(word)}\b", lowered):
+            airline = name
+            break
+
     missing = []
-    if not origin:
-        missing.append("origin")
-    if not destination:
-        missing.append("destination")
+    if intent in {"fare_history", "model_results"}:
+        missing = []
+    else:
+        if not origin:
+            missing.append("origin")
+        if not destination:
+            missing.append("destination")
 
     return {
         "raw": raw,
@@ -90,4 +119,5 @@ def parse_query(text: str) -> dict:
         "max_price_pkr": max_price,
         "missing_fields": missing,
         "airports_mentioned": airports,
+        "airline": airline,
     }

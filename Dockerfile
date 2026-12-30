@@ -11,6 +11,7 @@ COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 COPY backend /app/backend
 COPY data /app/data
+COPY models /app/models
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 ENV PYTHONPATH=/app/backend
 EXPOSE 8000

@@ -21,6 +21,9 @@ class AgentRuntime:
     explanation: dict | None = None
     error: dict | None = None
     credits_spent: int = 0
+    fare_history: dict | None = None
+    prediction: dict | None = None
+    model_evaluation: dict | None = None
 
 
 _runtime: ContextVar[AgentRuntime | None] = ContextVar("fareradar_runtime", default=None)

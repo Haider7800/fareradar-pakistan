@@ -6,7 +6,7 @@
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.py": {
-      "includeFiles": "{data/**,backend/app/**}",
+      "includeFiles": "{data/**,backend/app/**,models/**}",
       "excludeFiles": "{frontend/node_modules/**,frontend/src/**,backend/tests/**,data/pk_domestic_flight_movements_caa_2024_2025.csv,data/DATASET_REPORT.md}",
       "maxDuration": 30
     }
