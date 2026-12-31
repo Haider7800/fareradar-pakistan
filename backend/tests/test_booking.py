@@ -218,3 +218,13 @@ def test_live_agent_search_attaches_booking(live_settings, monkeypatch):
     }).json()
     assert body["search"]["offers"][0]["booking"]["lookup_url"]
     assert body["ranking"]["ranked"][0]["booking"]["lookup_url"]
+
+
+def test_cheapest_query_defaults_to_upcoming_snapshot(monkeypatch):
+    from datetime import date
+    from app.agent.parser import parse_query
+
+    monkeypatch.setattr(booking, "today_pk", lambda: date(2026, 12, 31))
+    assert parse_query("cheapest ticket Karachi to Lahore")["days_to_departure"] == 14
+    assert parse_query("cheapest ticket Karachi to Lahore 7 days out")["days_to_departure"] == 7
+    assert parse_query("Best value flight from Karachi to Lahore")["days_to_departure"] == 7

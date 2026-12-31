@@ -92,6 +92,19 @@ def parse_query(text: str) -> dict:
         destination = airports[1]
         compare_destination = airports[2]
 
+    if not window_match and intent == "cheapest":
+        # Prefer an upcoming saved flight when the user did not name a booking window.
+        from app.providers.snapshot import SNAPSHOT_WINDOWS
+        from app.services.booking import today_pk
+
+        today = today_pk().isoformat()
+        if SNAPSHOT_WINDOWS[days] < today:
+            future = sorted((day, window) for window, day in SNAPSHOT_WINDOWS.items() if day >= today)
+            if future:
+                days = future[0][1]
+            else:
+                days = 7
+
     airline = None
     lowered = raw.lower()
     for word, name in AIRLINE_WORDS:

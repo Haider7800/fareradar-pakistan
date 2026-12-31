@@ -119,7 +119,7 @@ export function BuyTicket({ offer, compact = false }: { offer: Offer; compact?: 
 
   return (
     <div className={compact ? "flex flex-col items-start gap-1 py-2" : "flex flex-col items-start lg:items-end gap-2"}>
-      <div className={compact ? "flex flex-col items-start gap-1" : "flex flex-wrap gap-2"}>
+      <div className={compact ? "flex flex-col items-start gap-1" : "flex flex-wrap items-center gap-x-5 gap-y-2"}>
         <a
           href={booking.url}
           target="_blank"
