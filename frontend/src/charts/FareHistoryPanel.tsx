@@ -59,9 +59,9 @@ type Metrics = {
   known_airlines: string[];
 };
 
-const HIGH = "#f071a5";
-const LOW = "#3ee0b0";
-const MID = "#4fd2e8";
+const HIGH = "#ffc27d";
+const LOW = "#ccff4d";
+const MID = "#a9c7ff";
 
 const MODEL_LABELS: Record<string, string> = {
   baseline_global_median: "Baseline: overall median",
@@ -181,10 +181,10 @@ export default function FareHistoryPanel() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={yearData} margin={{ top: 20, right: 10, left: 0, bottom: 5 }}>
                   <CartesianGrid stroke="rgba(143,196,214,0.12)" vertical={false} />
-                  <XAxis dataKey="period" stroke="#8aa3ae" />
-                  <YAxis stroke="#8aa3ae" label={{ value: "PKR per km", angle: -90, position: "insideLeft", fill: "#8aa3ae" }} />
+                  <XAxis dataKey="period" stroke="#b0bed6" />
+                  <YAxis stroke="#b0bed6" label={{ value: "PKR per km", angle: -90, position: "insideLeft", fill: "#b0bed6" }} />
                   <Tooltip
-                    contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }}
+                    contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }}
                     formatter={(value: any, _n: any, item: any) => [`${Number(value).toFixed(2)} PKR/km · ${item?.payload?.months_observed} months`, "Average"]}
                   />
                   <Bar dataKey="mean_airfare_pkr_per_km" name="Average air fare per km" radius={[8, 8, 0, 0]} label={{ position: "top", fill: "#e7f2f5", fontSize: 12, formatter: (v: any) => Number(v).toFixed(2) }}>
@@ -206,9 +206,9 @@ export default function FareHistoryPanel() {
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={history.monthly} margin={{ top: 10, right: 10, left: 0, bottom: 5 }}>
                   <CartesianGrid stroke="rgba(143,196,214,0.12)" vertical={false} />
-                  <XAxis dataKey="month" stroke="#8aa3ae" minTickGap={20} />
-                  <YAxis stroke="#8aa3ae" domain={[0, 40]} />
-                  <Tooltip contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }} formatter={(v: any) => [`${Number(v).toFixed(2)} PKR/km`, "Air fare per km"]} />
+                  <XAxis dataKey="month" stroke="#b0bed6" minTickGap={20} />
+                  <YAxis stroke="#b0bed6" domain={[0, 40]} />
+                  <Tooltip contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }} formatter={(v: any) => [`${Number(v).toFixed(2)} PKR/km`, "Air fare per km"]} />
                   <Line type="monotone" dataKey="airfare_pkr_per_km" stroke={MID} strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
                   <ReferenceDot x={history.highest_month.month} y={history.highest_month.airfare_pkr_per_km} r={6} fill={HIGH} stroke="#fff" />
                   <ReferenceDot x={history.lowest_month.month} y={history.lowest_month.airfare_pkr_per_km} r={6} fill={LOW} stroke="#fff" />
@@ -234,12 +234,12 @@ export default function FareHistoryPanel() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={metricRows} layout="vertical" margin={{ top: 5, right: 30, left: 60, bottom: 5 }}>
                     <CartesianGrid stroke="rgba(143,196,214,0.12)" horizontal={false} />
-                    <XAxis type="number" stroke="#8aa3ae" />
-                    <YAxis type="category" dataKey="name" stroke="#8aa3ae" width={150} tick={{ fontSize: 12 }} />
-                    <Tooltip contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }} formatter={(v: any) => [pkr(Number(v)), "Test MAE"]} />
+                    <XAxis type="number" stroke="#b0bed6" />
+                    <YAxis type="category" dataKey="name" stroke="#b0bed6" width={150} tick={{ fontSize: 12 }} />
+                    <Tooltip contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }} formatter={(v: any) => [pkr(Number(v)), "Test MAE"]} />
                     <Bar dataKey="mae_pkr" name="Test MAE (PKR)" radius={[0, 8, 8, 0]}>
                       {metricRows.map((m) => (
-                        <Cell key={m.key} fill={m.key === metrics.selected_model ? LOW : m.key.startsWith("baseline") ? "#64748b" : MID} />
+                        <Cell key={m.key} fill={m.key === metrics.selected_model ? LOW : m.key.startsWith("baseline") ? "#8291ad" : MID} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -279,11 +279,11 @@ export default function FareHistoryPanel() {
                   <ResponsiveContainer width="100%" height="100%">
                     <ScatterChart margin={{ top: 10, right: 10, left: 10, bottom: 10 }}>
                       <CartesianGrid stroke="rgba(143,196,214,0.12)" />
-                      <XAxis type="number" dataKey="actual_pkr" name="Real fare" stroke="#8aa3ae" domain={[0, maxFare]} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
-                      <YAxis type="number" dataKey="predicted_pkr" name="Predicted" stroke="#8aa3ae" domain={[0, maxFare]} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
+                      <XAxis type="number" dataKey="actual_pkr" name="Real fare" stroke="#b0bed6" domain={[0, maxFare]} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
+                      <YAxis type="number" dataKey="predicted_pkr" name="Predicted" stroke="#b0bed6" domain={[0, maxFare]} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
                       <ZAxis range={[50, 50]} />
-                      <Tooltip contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }} formatter={(v: any) => pkr(Number(v))} />
-                      <Scatter data={[{ actual_pkr: 0, predicted_pkr: 0 }, { actual_pkr: maxFare, predicted_pkr: maxFare }]} line={{ stroke: "#64748b", strokeDasharray: "4 4" }} shape={() => <g />} legendType="none" />
+                      <Tooltip contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }} formatter={(v: any) => pkr(Number(v))} />
+                      <Scatter data={[{ actual_pkr: 0, predicted_pkr: 0 }, { actual_pkr: maxFare, predicted_pkr: maxFare }]} line={{ stroke: "#8291ad", strokeDasharray: "4 4" }} shape={() => <g />} legendType="none" />
                       <Scatter data={scatter} fill={MID} fillOpacity={0.8} />
                     </ScatterChart>
                   </ResponsiveContainer>
@@ -296,10 +296,10 @@ export default function FareHistoryPanel() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={importance} layout="vertical" margin={{ top: 5, right: 30, left: 60, bottom: 5 }}>
                       <CartesianGrid stroke="rgba(143,196,214,0.12)" horizontal={false} />
-                      <XAxis type="number" stroke="#8aa3ae" unit="%" />
-                      <YAxis type="category" dataKey="feature" stroke="#8aa3ae" width={140} tick={{ fontSize: 12 }} />
-                      <Tooltip contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }} formatter={(v: any) => [`${v}%`, "Importance"]} />
-                      <Bar dataKey="value" fill="#f0b429" radius={[0, 8, 8, 0]} />
+                      <XAxis type="number" stroke="#b0bed6" unit="%" />
+                      <YAxis type="category" dataKey="feature" stroke="#b0bed6" width={140} tick={{ fontSize: 12 }} />
+                      <Tooltip contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }} formatter={(v: any) => [`${v}%`, "Importance"]} />
+                      <Bar dataKey="value" fill="#ffc27d" radius={[0, 8, 8, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -311,30 +311,30 @@ export default function FareHistoryPanel() {
               <div className="grid md:grid-cols-5 gap-3 mt-3">
                 <label className="text-sm">
                   Route
-                  <select className="mt-1 w-full bg-[#08141c] border border-[var(--line)] rounded-xl px-3 py-2" value={route} onChange={(e) => setRoute(e.target.value)}>
+                  <select className="mt-1 w-full bg-[#071429] border border-[var(--line)] rounded-xl px-3 py-2" value={route} onChange={(e) => setRoute(e.target.value)}>
                     {metrics.known_routes.map((r) => <option key={r}>{r}</option>)}
                   </select>
                 </label>
                 <label className="text-sm">
                   Airline
-                  <select className="mt-1 w-full bg-[#08141c] border border-[var(--line)] rounded-xl px-3 py-2" value={airline} onChange={(e) => setAirline(e.target.value)}>
+                  <select className="mt-1 w-full bg-[#071429] border border-[var(--line)] rounded-xl px-3 py-2" value={airline} onChange={(e) => setAirline(e.target.value)}>
                     {metrics.known_airlines.map((a) => <option key={a}>{a}</option>)}
                   </select>
                 </label>
                 <label className="text-sm">
                   Days before departure
-                  <select className="mt-1 w-full bg-[#08141c] border border-[var(--line)] rounded-xl px-3 py-2" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                  <select className="mt-1 w-full bg-[#071429] border border-[var(--line)] rounded-xl px-3 py-2" value={days} onChange={(e) => setDays(Number(e.target.value))}>
                     {[28, 14, 7, 3].map((d) => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </label>
                 <label className="text-sm">
                   Stops
-                  <select className="mt-1 w-full bg-[#08141c] border border-[var(--line)] rounded-xl px-3 py-2" value={stops} onChange={(e) => setStops(Number(e.target.value))}>
+                  <select className="mt-1 w-full bg-[#071429] border border-[var(--line)] rounded-xl px-3 py-2" value={stops} onChange={(e) => setStops(Number(e.target.value))}>
                     {[0, 1].map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </label>
                 <div className="flex items-end">
-                  <button className="w-full rounded-xl bg-[var(--emerald)] text-[#062018] font-semibold py-2.5" onClick={runPredict}>Predict fare</button>
+                  <button className="w-full rounded-xl bg-[var(--emerald)] text-[#071326] font-semibold py-2.5" onClick={runPredict}>Predict fare</button>
                 </div>
               </div>
               {prediction && (

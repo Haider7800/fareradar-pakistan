@@ -35,12 +35,12 @@ export default function DealRadar({ distribution, pick, band }: Props) {
       <p className="muted text-sm mt-1 mb-5">
         Observed distribution of the current returned set. Band label: <strong className="text-[var(--text)]">{band ?? "—"}</strong>.
       </p>
-      <div className="relative h-16 rounded-full overflow-hidden border border-[var(--line)] bg-[#08141c]">
+      <div className="relative h-16 rounded-full overflow-hidden border border-[var(--line)] bg-[#071429]">
         <div className="absolute inset-y-0 left-0 w-1/4 bg-[rgba(62,224,176,0.35)]" />
         <div className="absolute inset-y-0 left-1/4 w-2/4 bg-[rgba(79,210,232,0.28)]" />
         <div className="absolute inset-y-0 right-0 w-1/4 bg-[rgba(240,180,41,0.32)]" />
         <div
-          className="absolute top-0 bottom-0 w-3 rounded-full bg-white shadow-[0_0_0_2px_#071018]"
+          className="absolute top-0 bottom-0 w-3 rounded-full bg-white shadow-[0_0_0_2px_#061024]"
           style={{ left: `calc(${Math.min(100, Math.max(0, pos))}% - 6px)` }}
         />
       </div>

@@ -73,12 +73,12 @@ export default function ParetoChart({ offers, pickId, weights, hourlyRate, onWei
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart>
             <CartesianGrid stroke="rgba(143,196,214,0.12)" />
-            <XAxis type="number" dataKey="duration_minutes" name="Duration" unit=" min" stroke="#8aa3ae" />
-            <YAxis type="number" dataKey="price_pkr" name="Fare" stroke="#8aa3ae" tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
+            <XAxis type="number" dataKey="duration_minutes" name="Duration" unit=" min" stroke="#b0bed6" />
+            <YAxis type="number" dataKey="price_pkr" name="Fare" stroke="#b0bed6" tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
             <ZAxis type="number" dataKey="stops" range={[60, 220]} />
             <Tooltip
               cursor={{ strokeDasharray: "3 3" }}
-              contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }}
+              contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }}
               formatter={(value, name) => (name === "price_pkr" ? pkr(Number(value)) : String(value))}
             />
             {airlines.map((airline) => (
@@ -89,7 +89,7 @@ export default function ParetoChart({ offers, pickId, weights, hourlyRate, onWei
                 fill={airlineColor(airline)}
               />
             ))}
-            <Scatter name="Pareto frontier" data={frontier} fill="#f0b429" line={{ stroke: "#f0b429", strokeWidth: 2 }} shape="diamond" />
+            <Scatter name="Pareto frontier" data={frontier} fill="#ffc27d" line={{ stroke: "#ffc27d", strokeWidth: 2 }} shape="diamond" />
             <Scatter
               name="Agent pick"
               data={offers.filter((offer) => offer.offer_id === pickId)}

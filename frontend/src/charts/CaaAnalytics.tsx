@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContai
 
 type Props = { data: any };
 
-const COLORS = ["#3ee0b0", "#4fd2e8", "#f0b429", "#f071a5", "#a78bfa", "#94a3b8", "#fb7185", "#67e8f9"];
+const COLORS = ["#ccff4d", "#a9c7ff", "#ffc27d", "#ffc27d", "#a78bfa", "#94a3b8", "#fb7185", "#67e8f9"];
 
 export default function CaaAnalytics({ data }: Props) {
   if (!data) {
@@ -49,9 +49,9 @@ export default function CaaAnalytics({ data }: Props) {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={airlineChart}>
               <CartesianGrid stroke="rgba(143,196,214,0.12)" />
-              <XAxis dataKey="year" stroke="#8aa3ae" interval={0} angle={-35} textAnchor="end" height={60} tick={{ fontSize: 10 }} />
-              <YAxis stroke="#8aa3ae" tickFormatter={(v) => `${Math.round(v / 1_000_000)}m`} />
-              <Tooltip contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }} />
+              <XAxis dataKey="year" stroke="#b0bed6" interval={0} angle={-35} textAnchor="end" height={60} tick={{ fontSize: 10 }} />
+              <YAxis stroke="#b0bed6" tickFormatter={(v) => `${Math.round(v / 1_000_000)}m`} />
+              <Tooltip contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }} />
               <Legend />
               {data.airline_traffic.series.map((series: any, index: number) => (
                 <Line key={series.airline} type="monotone" dataKey={series.airline} stroke={COLORS[index % COLORS.length]} dot={false} connectNulls={false} />
@@ -68,9 +68,9 @@ export default function CaaAnalytics({ data }: Props) {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={airportChart}>
               <CartesianGrid stroke="rgba(143,196,214,0.12)" />
-              <XAxis dataKey="year" stroke="#8aa3ae" interval={0} angle={-35} textAnchor="end" height={60} tick={{ fontSize: 10 }} />
-              <YAxis stroke="#8aa3ae" tickFormatter={(v) => `${Math.round(v / 1_000_000)}m`} />
-              <Tooltip contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }} />
+              <XAxis dataKey="year" stroke="#b0bed6" interval={0} angle={-35} textAnchor="end" height={60} tick={{ fontSize: 10 }} />
+              <YAxis stroke="#b0bed6" tickFormatter={(v) => `${Math.round(v / 1_000_000)}m`} />
+              <Tooltip contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }} />
               <Legend />
               {data.airport_traffic.series.map((series: any, index: number) => (
                 <Line key={series.airport} type="monotone" dataKey={series.airport} stroke={COLORS[index % COLORS.length]} dot={false} connectNulls={false} />
@@ -87,10 +87,10 @@ export default function CaaAnalytics({ data }: Props) {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={movementBars}>
               <CartesianGrid stroke="rgba(143,196,214,0.12)" />
-              <XAxis dataKey="airline" stroke="#8aa3ae" />
-              <YAxis stroke="#8aa3ae" />
-              <Tooltip contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }} />
-              <Bar dataKey="count" name="Movements" fill="#3ee0b0" />
+              <XAxis dataKey="airline" stroke="#b0bed6" />
+              <YAxis stroke="#b0bed6" />
+              <Tooltip contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }} />
+              <Bar dataKey="count" name="Movements" fill="#ccff4d" />
             </BarChart>
           </ResponsiveContainer>
         </div>

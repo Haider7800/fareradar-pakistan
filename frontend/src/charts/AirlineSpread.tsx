@@ -28,16 +28,16 @@ export default function AirlineSpread({ spread, premium, route }: Props) {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
             <CartesianGrid stroke="rgba(143,196,214,0.12)" />
-            <XAxis dataKey="airline" stroke="#8aa3ae" />
-            <YAxis stroke="#8aa3ae" tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
+            <XAxis dataKey="airline" stroke="#b0bed6" />
+            <YAxis stroke="#b0bed6" tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
             <Tooltip
-              contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }}
+              contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }}
               formatter={(value, name) => (name === "duration" ? `${value} min` : pkr(Number(value)))}
             />
             <Legend />
-            <Bar dataKey="min" name="Min PKR" fill="#3ee0b0" />
-            <Bar dataKey="median" name="Median PKR" fill="#4fd2e8" />
-            <Bar dataKey="max" name="Max PKR" fill="#f0b429" />
+            <Bar dataKey="min" name="Min PKR" fill="#ccff4d" />
+            <Bar dataKey="median" name="Median PKR" fill="#a9c7ff" />
+            <Bar dataKey="max" name="Max PKR" fill="#ffc27d" />
           </BarChart>
         </ResponsiveContainer>
       </div>

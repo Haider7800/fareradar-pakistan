@@ -9,6 +9,14 @@ Domestic flight fare intelligence and a LangChain tool-calling agent for Pakista
 
 FareRadar Pakistan compares real observed economy fares in PKR, shows advance-booking surge, ranks Best Value with an inspectable formula, and explains the recommendation from the returned records. It does not invent fares, and it does not claim a guaranteed cheapest ticket. The interface says **lowest returned fare**.
 
+## Interface
+
+Choose where you are flying from and to. The fare calendar shows the lowest recorded price for each date with saved data, and the results can be viewed as cards or as a full table.
+
+![FareRadar home page](docs/ui-home.png)
+
+![Flight results](docs/ui-results.png)
+
 ## Problem
 
 Domestic travellers see different prices, durations, and stop patterns on the same corridor. Booking closer to departure often costs more, but the size of that increase is route-specific. This project puts the 20 December 2026 live snapshot, official CAA traffic, and a tool-calling agent into one dashboard that a viva panel can audit.
@@ -84,7 +92,7 @@ Yearly average of the months that are available:
 
 Files: `data/pk_airfare_per_km_pbs_monthly.csv`, `data/pk_airfare_per_km_pbs_yearly.csv`. Rebuild script: `scripts/build_airfare_history.py`.
 
-![Fare by year chart](docs/fare-by-year-chart.png)
+![Fare history tab](docs/ui-history.png)
 
 ## Trained fare model
 

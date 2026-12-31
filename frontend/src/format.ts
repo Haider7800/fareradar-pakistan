@@ -1,11 +1,11 @@
 export const AIRLINE_COLORS: Record<string, string> = {
-  "Pakistan International Airlines": "#3ee0b0",
-  PIA: "#3ee0b0",
-  Airblue: "#4fd2e8",
-  "Air Sial": "#f0b429",
-  AirSial: "#f0b429",
-  "Fly Jinnah": "#f071a5",
-  SereneAir: "#a78bfa",
+  "Pakistan International Airlines": "#ccff4d",
+  PIA: "#ccff4d",
+  Airblue: "#a9c7ff",
+  "Air Sial": "#ffc27d",
+  AirSial: "#ffc27d",
+  "Fly Jinnah": "#f2a7c8",
+  SereneAir: "#c4b5fd",
 };
 
 export function pkr(value: number | null | undefined): string {

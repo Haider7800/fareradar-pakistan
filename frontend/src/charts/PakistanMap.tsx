@@ -66,11 +66,11 @@ function greatCircle(a: Airport, b: Airport, steps = 24): string {
 }
 
 function surgeColor(value: number | null | undefined): string {
-  if (value === null || value === undefined) return "#4fd2e8";
-  if (value >= 50) return "#f0b429";
-  if (value >= 25) return "#f071a5";
-  if (value >= 0) return "#3ee0b0";
-  return "#4fd2e8";
+  if (value === null || value === undefined) return "#a9c7ff";
+  if (value >= 50) return "#ffc27d";
+  if (value >= 25) return "#ffc27d";
+  if (value >= 0) return "#ccff4d";
+  return "#a9c7ff";
 }
 
 type Props = {
@@ -94,8 +94,8 @@ export default function PakistanMap({ airports, corridors, selectedRoute, onSele
         coloured by 28→7 day lowest-fare surge. Click a route or airport to filter the dashboard.
       </p>
       <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-4 items-start">
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full h-auto rounded-2xl bg-[#08141c] border border-[var(--line)]">
-          <polygon points={path} fill="#123042" stroke="#3ee0b0" strokeWidth="1.5" opacity="0.95" />
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full h-auto rounded-2xl bg-[#071429] border border-[var(--line)]">
+          <polygon points={path} fill="#17305b" stroke="#ccff4d" strokeWidth="1.5" opacity="0.95" />
           {corridors.map((corridor) => {
             const origin = byIata[corridor.origin];
             const dest = byIata[corridor.destination];
@@ -119,7 +119,7 @@ export default function PakistanMap({ airports, corridors, selectedRoute, onSele
             const major = ["KHI", "LHE", "ISB", "PEW", "UET", "MUX", "GIL", "KDU"].includes(airport.iata_code);
             return (
               <g key={airport.iata_code} className="cursor-pointer" onClick={() => onSelectAirport(airport.iata_code)}>
-                <circle cx={x} cy={y} r={major ? 5.5 : 3.4} fill={major ? "#f0b429" : "#e7f2f5"} />
+                <circle cx={x} cy={y} r={major ? 5.5 : 3.4} fill={major ? "#ffc27d" : "#e7f2f5"} />
                 <text x={x + 7} y={y - 6} fill="#d7e7ec" fontSize={major ? 15 : 12}>
                   {airport.iata_code}
                 </text>

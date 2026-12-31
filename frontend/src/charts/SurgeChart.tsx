@@ -75,15 +75,15 @@ export default function SurgeChart({ curve, corridors, selectedRoute, onSelectRo
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData}>
             <CartesianGrid stroke="rgba(143,196,214,0.12)" />
-            <XAxis dataKey="window" stroke="#8aa3ae" />
-            <YAxis stroke="#8aa3ae" tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
+            <XAxis dataKey="window" stroke="#b0bed6" />
+            <YAxis stroke="#b0bed6" tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
             <Tooltip
-              contentStyle={{ background: "#0d1a24", border: "1px solid rgba(143,196,214,0.2)" }}
+              contentStyle={{ background: "#0b1933", border: "1px solid rgba(143,196,214,0.2)" }}
               formatter={(value) => pkr(Number(value))}
             />
             <Legend />
-            <Line type="monotone" dataKey="min" name="Lowest fare" stroke="#f0b429" strokeWidth={3} dot connectNulls={false} />
-            <Line type="monotone" dataKey="median" name="Median fare" stroke="#4fd2e8" strokeWidth={2} dot connectNulls={false} />
+            <Line type="monotone" dataKey="min" name="Lowest fare" stroke="#ffc27d" strokeWidth={3} dot connectNulls={false} />
+            <Line type="monotone" dataKey="median" name="Median fare" stroke="#a9c7ff" strokeWidth={2} dot connectNulls={false} />
             {(curve?.airline_series ?? []).map((airline) => (
               <Line
                 key={airline.airline}

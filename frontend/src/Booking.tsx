@@ -127,7 +127,7 @@ export function BuyTicket({ offer, compact = false }: { offer: Offer; compact?: 
           onClick={onClick}
           aria-busy={busy}
           data-testid="buy-ticket"
-          className="inline-block whitespace-nowrap rounded-xl bg-[var(--emerald)] text-[#062018] font-semibold px-4 py-2 no-underline hover:opacity-90"
+          className="inline-block whitespace-nowrap rounded-xl bg-[var(--emerald)] text-[#071326] font-semibold px-4 py-2 no-underline hover:opacity-90"
         >
           {busy ? "Opening…" : "Buy ticket"}
         </a>
@@ -157,45 +157,105 @@ export function BuyTicket({ offer, compact = false }: { offer: Offer; compact?: 
   );
 }
 
-export function LowestFareCard({ offer, airports }: { offer: Offer; airports: Airport[] }) {
+export function LowestFareCard({ offer, airports, travellers = 1 }: { offer: Offer; airports: Airport[]; travellers?: number }) {
   const booking = bookingInfo(offer);
-  const city = (code: string) => {
-    const airport = airports.find((a) => a.iata_code === code);
-    return airport ? `${airport.municipality} (${code})` : code;
-  };
+  const city = (code: string) => airports.find((a) => a.iata_code === code)?.municipality ?? code;
   return (
-    <section
-      id="lowest-fare-card"
-      className="panel p-5 md:p-6"
-      style={{ borderColor: "var(--emerald)", boxShadow: "0 0 0 1px var(--emerald)" }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-5">
-        <div className="space-y-2">
-          <p className="text-xs tracking-[0.22em] uppercase text-[var(--emerald)]">Lowest fare</p>
-          <div className="text-4xl font-semibold">{pkr(offer.price_pkr)}</div>
-          <h2 className="text-xl">{offer.airline}</h2>
-          <p>{city(offer.origin)} → {city(offer.destination)}</p>
-          <p className="text-sm">
-            {offer.departure_date} · Departure {offer.dep_time || "—"} · Arrival {offer.arr_time || "—"} ·{" "}
-            {offer.stops === 0 ? "Nonstop" : `${offer.stops} stop${offer.stops === 1 ? "" : "s"}`}
-          </p>
-          <p className="text-sm text-[var(--amber)]">{booking.price_label}</p>
-          {booking.past_departure && booking.upcoming_url && (
-            <p className="text-sm muted">
-              This saved flight date has passed.{" "}
-              <a className="underline text-[var(--cyan)]" href={booking.upcoming_url} target="_blank" rel="noopener noreferrer">
-                Find flights on {booking.upcoming_date}
-              </a>
-              {" "}or choose another date on the booking site.
-            </p>
-          )}
+    <section id="lowest-fare-card" className="panel lowest-card">
+      <div className="lowest-main">
+        <div className="lowest-airline">
+          <span className="lime-badge">✦ Lowest fare</span>
+          <div className="airline-line">
+            <span className="airline-avatar" aria-hidden="true">{airlineInitials(offer)}</span>
+            <h2>{offer.airline}</h2>
+          </div>
+          <p className="muted text-sm">{offer.departure_date} · One way · Economy</p>
         </div>
-        <BuyTicket offer={offer} />
+        <div className="flight-path lowest-flight">
+          <div><strong>{offer.dep_time || "—"}</strong><span>{city(offer.origin)} ({offer.origin})</span></div>
+          <div className="flight-connector">
+            <span>{offer.duration_text}</span>
+            <i aria-hidden="true"><PlaneIcon /></i>
+            <span>{offer.stops === 0 ? "Nonstop" : `${offer.stops} stop${offer.stops === 1 ? "" : "s"}`}</span>
+          </div>
+          <div><strong>{offer.arr_time || "—"}</strong><span>{city(offer.destination)} ({offer.destination})</span></div>
+        </div>
+        <div className="lowest-purchase">
+          <div>
+            <div className="lowest-price">{pkr(offer.price_pkr)}</div>
+            <div className="muted text-xs">per traveller</div>
+            {travellers > 1 && <div className="text-xs mt-1">Estimated {pkr(offer.price_pkr * travellers)} for {travellers} travellers</div>}
+          </div>
+          <BuyTicket offer={offer} />
+        </div>
       </div>
-      <p className="text-xs muted mt-4">
-        Buy ticket opens the booking website in a new tab. Choose your flight, pay there, and receive your ticket from that site.
-        FareRadar does not take payments.
-      </p>
+      {booking.past_departure && booking.upcoming_url && (
+        <p className="text-sm muted mt-4">
+          This saved flight date has passed.{" "}
+          <a className="underline text-[var(--cyan)]" href={booking.upcoming_url} target="_blank" rel="noopener noreferrer">
+            Find flights on {booking.upcoming_date}
+          </a>
+          {" "}or choose another date on the booking site.
+        </p>
+      )}
+      <div className="card-footnote">
+        <span className="notice-text">{booking.price_label}</span>
+        <span>Book and pay on the booking website, which opens in a new tab. FareRadar does not take payments.</span>
+      </div>
     </section>
+  );
+}
+
+export function PlaneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+      <path d="M21.5 11.2 14 9.6 9.6 3.2c-.3-.4-.9-.5-1.3-.2l-.6.5c-.3.2-.4.6-.3 1l2.7 6.2-4.7.5-2.3-2.1c-.3-.2-.6-.2-.9 0l-.5.4c-.3.2-.3.6-.1.9l2.2 2.6-2.2 2.6c-.2.3-.2.7.1.9l.5.4c.3.2.6.2.9 0l2.3-2.1 4.7.5-2.7 6.2c-.1.4 0 .8.3 1l.6.5c.4.3 1 .2 1.3-.2L14 14.4l7.5-1.6c.9-.2 1.5-.4 1.5-.8s-.6-.6-1.5-.8Z" />
+    </svg>
+  );
+}
+
+export function airlineInitials(offer: Offer): string {
+  const known: Record<string, string> = {
+    "Pakistan International Airlines": "PIA", Airblue: "PA", "Air Sial": "AS",
+    AirSial: "AS", "Fly Jinnah": "FJ", SereneAir: "SA", "Serene Air": "SA",
+  };
+  if (known[offer.airline]) return known[offer.airline];
+  const name = offer.airline_short || offer.airline;
+  if (name.length <= 4) return name.toUpperCase();
+  const words = name.replace(/([a-z])([A-Z])/g, "$1 $2").split(/\s+/);
+  return words.length > 1 ? (words[0][0] + words[1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
+}
+
+export function FareCard({ offer, isLowest, travellers }: { offer: Offer; isLowest: boolean; travellers: number }) {
+  return (
+    <article className={`fare-card ${isLowest ? "is-lowest" : ""}`}>
+      <div className="fare-card-top">
+        <div className="airline-line">
+          <span className="airline-avatar" aria-hidden="true">{airlineInitials(offer)}</span>
+          <div><h3>{offer.airline}</h3><span className="muted text-xs">{offer.departure_date}</span></div>
+        </div>
+        {isLowest && <span className="lime-badge">Lowest fare</span>}
+      </div>
+      <div className="flight-path">
+        <div><strong>{offer.dep_time || "—"}</strong><span>{offer.origin}</span></div>
+        <div className="flight-connector">
+          <span>{offer.duration_text}</span>
+          <i aria-hidden="true"><PlaneIcon /></i>
+          <span>{offer.stops === 0 ? "Nonstop" : `${offer.stops} stop${offer.stops === 1 ? "" : "s"}`}</span>
+        </div>
+        <div><strong>{offer.arr_time || "—"}</strong><span>{offer.destination}</span></div>
+      </div>
+      {offer.layover_info && <p className="muted text-xs">Layover: {offer.layover_info}</p>}
+      <div className="fare-card-bottom">
+        <div>
+          <div className="fare-card-price">{pkr(offer.price_pkr)}</div>
+          <div className="muted text-xs">
+            {travellers > 1 ? `Per traveller · est. ${pkr(offer.price_pkr * travellers)} for ${travellers}` : "Per traveller · Economy"}
+          </div>
+        </div>
+        <BuyTicket offer={offer} compact />
+      </div>
+      <p className="fare-card-note">{bookingInfo(offer).price_label}</p>
+    </article>
   );
 }
