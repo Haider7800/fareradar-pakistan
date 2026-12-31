@@ -7,7 +7,21 @@ export type Airport = {
   iso_country: string;
 };
 
+export type BookingInfo = {
+  url: string;
+  kind: string;
+  google_flights_url: string;
+  airline: { name: string; url: string } | null;
+  lookup_url: string | null;
+  direct_options?: { url: string; post_data: string | null; seller: string; price_pkr: number | null }[];
+  price_label: string;
+  past_departure?: boolean;
+  upcoming_date?: string | null;
+  upcoming_url?: string | null;
+};
+
 export type Offer = {
+  booking?: BookingInfo;
   offer_id: string;
   origin: string;
   destination: string;
@@ -85,6 +99,7 @@ export type Distribution = {
 };
 
 export type SearchResponse = {
+  booking_answer?: { text: string; offer_id: string; booking: BookingInfo } | null;
   fare_history?: any;
   prediction?: any;
   model_evaluation?: any;

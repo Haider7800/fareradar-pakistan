@@ -40,6 +40,16 @@ The agent is built with LangChain tools. Each question goes through tools, and e
 
 If `LLM_ENABLED=true` and a Gemini or OpenAI key is set, a LangChain `create_agent` LLM chooses and calls the same tools. Without an LLM key, the agent picks the tools from the question with simple rules. Both ways use the same tools and the same data.
 
+## Buy the cheapest ticket
+
+- **Find the lowest fare:** Search for a route, or ask the agent: `cheapest ticket Karachi to Lahore`. The **Lowest fare** card at the top of the results shows the cheapest ticket returned for that search.
+- **Buy it:** Click **Buy ticket** on that card or on any fare in the table. The booking website opens in a new tab. There you choose the ticket, pay, and receive it from the airline or booking site. FareRadar never takes payments.
+- **Other booking sites:** Each fare also links to Google Flights for the same route and date, and to the airline's official website when it is known (PIA, Airblue, SereneAir, Air Sial and Fly Jinnah). On an airline's website, enter your route and date.
+- **Saved prices:** Snapshot fares are labelled with the date they were collected. The live price may differ. If the saved flight date has passed, the card also offers a link for an upcoming date. Choose the date you want on the booking site.
+- **Live prices:** If a SerpApi result includes a booking token, clicking **Buy ticket** looks up the booking link through `GET /api/fares/booking`. This lookup uses one SerpApi credit, within the credit budget. If no direct booking link is available, the button opens Google Flights.
+
+![Lowest fare and Buy ticket button](docs/buy-ticket.png)
+
 ## Live API mode
 
 By default the app uses the saved 20 Dec 2026 fare snapshot, so no key is needed.
@@ -48,7 +58,7 @@ To use live Google Flights fares:
 
 1. Get a key from https://serpapi.com.
 2. Copy `.env.example` to `.env` and set `SERPAPI_API_KEY=your_key`.
-3. Restart the backend. The header shows **Live API**. Searches then call SerpApi, within the credit budget.
+3. Restart the backend. The header shows **Live API**. Tick **Search live fares**, choose a departure date, and search. Live searches call SerpApi within the credit budget.
 
 The yearly chart and the trained model do not need any key.
 

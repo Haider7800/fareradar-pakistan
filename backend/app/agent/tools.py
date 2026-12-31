@@ -23,6 +23,7 @@ from app.services.ranking import (
 )
 from app.services.surge import route_surge_curve
 from app.services.fare_history import fare_history
+from app.services.booking import with_booking, today_pk
 from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
 
 
@@ -89,10 +90,10 @@ def search_domestic_fares_tool(origin: str, destination: str, days_to_departure:
         if live:
             date = departure_date or parsed.get("departure_date") or ""
             if not date:
-                # Live mode still needs a date; fall back to the snapshot window date only as a labeled request date.
-                from app.providers.snapshot import nearest_window
+                # Live searches without a date look the chosen number of days ahead.
+                from datetime import timedelta
 
-                _, date = nearest_window(days_to_departure, None)
+                date = (today_pk() + timedelta(days=days_to_departure)).isoformat()
             reserve_credits(1, "google_flights", f"{origin}-{destination}-{date}")
             result = search_live(origin, destination, date)
             runtime.credits_spent += 1
@@ -113,6 +114,7 @@ def search_domestic_fares_tool(origin: str, destination: str, days_to_departure:
         max_stops=parsed.get("max_stops"),
         max_price_pkr=parsed.get("max_price_pkr"),
     )
+    filtered = [with_booking(o) for o in filtered]
     result = {**result, "offers": filtered, "unfiltered_count": len(result["offers"]), "eligible_offer_count": len(filtered)}
     runtime.search = result
 
@@ -325,6 +327,59 @@ def model_evaluation_tool() -> str:
     return _dump(output)
 
 
+def lowest_fare_answer(runtime) -> dict | None:
+    offers = (runtime.search or {}).get("offers") or []
+    if runtime.error or not offers:
+        return None
+    offer = cheapest(offers)
+    booking = offer.get("booking") or with_booking(offer)["booking"]
+    stops = offer.get("stops") or 0
+    stop_text = "nonstop" if stops == 0 else f"{stops} stop(s)"
+    text = (
+        f"Lowest fare: {offer['airline']}, {offer['origin']} to {offer['destination']}, "
+        f"{offer['departure_date']}, {offer['dep_time']}–{offer['arr_time']}, {stop_text}, "
+        f"PKR {int(offer['price_pkr']):,}. {booking['price_label']} "
+        f"Book here: {booking['url']}"
+    )
+    airline = booking.get("airline")
+    if airline:
+        text += f" {airline['name']} official site: {airline['url']}"
+    if booking.get("past_departure"):
+        text += (
+            f" This departure date has passed. Search an upcoming date ({booking['upcoming_date']}): "
+            f"{booking['upcoming_url']}"
+        )
+    if booking.get("lookup_url"):
+        text += " Use the Buy ticket button to open the booking link for this specific flight."
+    text += " You pay the seller on its own website; FareRadar does not take payments."
+    return {
+        "offer_id": offer["offer_id"],
+        "airline": offer["airline"],
+        "origin": offer["origin"],
+        "destination": offer["destination"],
+        "departure_date": offer["departure_date"],
+        "dep_time": offer["dep_time"],
+        "arr_time": offer["arr_time"],
+        "stops": stops,
+        "price_pkr": offer["price_pkr"],
+        "booking": booking,
+        "text": text,
+    }
+
+
+@tool
+def cheapest_ticket_booking_tool() -> str:
+    """Return the lowest fare from the current search and links to buy that ticket. Spends zero API credits."""
+    runtime = get_runtime()
+    output = lowest_fare_answer(runtime)
+    if output is None:
+        empty = {"skipped": True, "reason": "No fares available for booking."}
+        record_step("cheapest_ticket_booking", {}, empty, status="empty")
+        return _dump(empty)
+    record_step("cheapest_ticket_booking", {}, output)
+    return _dump(output)
+
+
 TOOLS = [
     validate_pk_route_tool,
     check_api_budget_tool,
@@ -335,4 +390,5 @@ TOOLS = [
     fare_history_by_year_tool,
     predict_fare_tool,
     model_evaluation_tool,
+    cheapest_ticket_booking_tool,
 ]

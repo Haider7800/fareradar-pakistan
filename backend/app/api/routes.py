@@ -23,6 +23,7 @@ from app.services.ranking import (
 )
 from app.services.surge import all_route_surge_kpis, route_surge_curve
 from app.services.fare_history import fare_history
+from app.services.booking import BookingError, lookup_booking
 from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
 
 router = APIRouter(prefix="/api")
@@ -204,6 +205,28 @@ def agent_query(payload: AgentRequest):
         "movements": route_movements(parsed.get("origin") or "", parsed.get("destination") or "") if parsed.get("origin") else None,
         "pareto": pareto_frontier(offers) if offers else [],
     }
+
+
+@router.get("/fares/booking")
+def fare_booking(
+    token: str = Query(min_length=1, max_length=8000),
+    origin: str = Query(min_length=3, max_length=3),
+    destination: str = Query(min_length=3, max_length=3),
+    departure_date: str = Query(min_length=10, max_length=10),
+    sig: str = Query(default="", max_length=128),
+):
+    """Look up live booking options only when the user clicks Buy ticket."""
+    origin, destination = origin.upper(), destination.upper()
+    try:
+        validate_pk_route(origin, destination)
+    except RouteValidationError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": exc.message})
+    try:
+        return lookup_booking(token, origin, destination, departure_date, sig)
+    except ValueError:
+        raise HTTPException(status_code=422, detail={"code": "BAD_INPUT", "message": "Invalid booking request."})
+    except BookingError as exc:
+        raise HTTPException(status_code=exc.status, detail={"code": "BAD_BOOKING_TOKEN", "message": exc.message})
 
 
 @router.post("/rank")

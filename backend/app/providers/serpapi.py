@@ -57,6 +57,15 @@ def normalize_serpapi(payload: dict, origin: str, destination: str, departure_da
             elif name:
                 layover_bits.append(str(name))
         hours, minutes = divmod(int(duration), 60)
+        booking_fields = {}
+        if isinstance(item.get("booking_token"), str) and item.get("booking_token"):
+            booking_fields["booking_token"] = item["booking_token"]
+        metadata = payload.get("search_metadata") or {}
+        if isinstance(metadata, dict) and isinstance(metadata.get("google_flights_url"), str):
+            booking_fields["google_flights_url"] = metadata["google_flights_url"]
+        if item.get("booking_options"):
+            from app.services.booking import extract_booking_options
+            booking_fields["live_booking_options"] = extract_booking_options(item)
         offers.append(
             {
                 "offer_id": f"live-{origin}-{destination}-{departure_date}-{idx}-{int(price)}",
@@ -84,6 +93,7 @@ def normalize_serpapi(payload: dict, origin: str, destination: str, departure_da
                 "journey_scope": "ONE_WAY",
                 "passenger_count": 1,
                 "amount_scope": "PER_TRAVELER",
+                **booking_fields,
             }
         )
     return offers

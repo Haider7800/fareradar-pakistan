@@ -8,6 +8,7 @@ import PakistanMap from "./charts/PakistanMap";
 import ParetoChart from "./charts/ParetoChart";
 import SurgeChart from "./charts/SurgeChart";
 import { pkr } from "./format";
+import { BuyTicket, LowestFareCard, cheapestOffer, initialBookingWindow, pakistanDate } from "./Booking";
 import type { Airport, CorridorKpi, Meta, Offer, SearchResponse, SurgeCurve } from "./types";
 
 const WINDOWS = [28, 14, 7, 3];
@@ -20,7 +21,9 @@ export default function App() {
   const [caa, setCaa] = useState<any>(null);
   const [origin, setOrigin] = useState("KHI");
   const [destination, setDestination] = useState("LHE");
-  const [windowDays, setWindowDays] = useState(7);
+  const [windowDays, setWindowDays] = useState(initialBookingWindow);
+  const [useLive, setUseLive] = useState(false);
+  const [liveDate, setLiveDate] = useState(() => pakistanDate(7));
   const [query, setQuery] = useState("Best value flight from Karachi to Lahore 7 days out");
   const [weights, setWeights] = useState({ price: 0.6, duration: 0.25, stops: 0.15 });
   const [hourlyRate, setHourlyRate] = useState(1500);
@@ -71,7 +74,10 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
+      const live = useLive && meta?.mode === "live";
       const body = await searchFares({
+        prefer_live: live,
+        ...(live && liveDate ? { departure_date: liveDate } : {}),
         origin: nextOrigin,
         destination: nextDestination,
         days_to_departure: nextWindow,
@@ -96,7 +102,9 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
+      const live = useLive && meta?.mode === "live";
       const body = await askAgent({
+        prefer_live: live,
         query: prompt,
         price_weight: weights.price,
         duration_weight: weights.duration,
@@ -155,6 +163,7 @@ export default function App() {
   }, [weights]);
 
   const displayOffers = ranked.length ? ranked : offers;
+  const lowest = cheapestOffer(offers.length ? offers : displayOffers);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 md:py-8 space-y-5">
@@ -234,6 +243,27 @@ export default function App() {
           </div>
         </form>
 
+        {meta?.mode === "live" && (
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={useLive} onChange={(e) => setUseLive(e.target.checked)} />
+              Search live fares (uses 1 SerpApi credit per search)
+            </label>
+            {useLive && (
+              <label className="flex items-center gap-2">
+                Live departure date
+                <input
+                  type="date"
+                  className="bg-[#08141c] border border-[var(--line)] rounded-xl px-3 py-1"
+                  min={pakistanDate()}
+                  value={liveDate}
+                  onChange={(e) => setLiveDate(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
+        )}
+
         <div className="grid md:grid-cols-[1fr_auto] gap-3">
           <input
             className="w-full bg-[#08141c] border border-[var(--line)] rounded-xl px-3 py-2"
@@ -269,6 +299,24 @@ export default function App() {
         <FareHistoryPanel />
       ) : (
         <>
+          {lowest && <LowestFareCard offer={lowest} airports={airports} />}
+          {result?.pipeline && result.booking_answer && result.parsed?.intent === "cheapest" && (
+            <section id="agent-booking-answer" className="panel p-4 text-sm">
+              <p className="text-xs tracking-[0.22em] uppercase text-[var(--rose)] mb-2">Agent answer</p>
+              <p>
+                {result.booking_answer.text.split(/(https:\/\/\S+)/g).map((part, i) =>
+                  part.startsWith("https://") ? (
+                    <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="underline text-[var(--cyan)] break-all">
+                      {part}
+                    </a>
+                  ) : (
+                    <span key={i}>{part}</span>
+                  ),
+                )}
+              </p>
+            </section>
+          )}
+
           <section className="grid md:grid-cols-4 gap-3">
             <div className="kpi">
               <div className="text-xs muted">Lowest returned fare</div>
@@ -382,6 +430,7 @@ export default function App() {
 
           <section className="panel p-5 md:p-6 overflow-auto">
             <h2 className="text-2xl mb-3">Returned fares</h2>
+            {lowest?.booking && <p className="text-sm text-[var(--amber)] mb-3">{lowest.booking.price_label}</p>}
             <table className="w-full text-sm">
               <thead className="muted text-left">
                 <tr>
@@ -393,6 +442,7 @@ export default function App() {
                   <th>Fare</th>
                   <th>Score</th>
                   <th>Source</th>
+                  <th>Book</th>
                 </tr>
               </thead>
               <tbody>
@@ -405,7 +455,13 @@ export default function App() {
                     <td>{offer.stops}{offer.layover_info ? ` · ${offer.layover_info}` : ""}</td>
                     <td>{pkr(offer.price_pkr)}</td>
                     <td>{offer.cost_score?.toFixed(3) ?? "—"}</td>
-                    <td className="muted">{offer.freshness_state} · {offer.retrieved_at}</td>
+                    <td className="muted">
+                      {offer.freshness_state} · {offer.retrieved_at}
+                      {offer.booking && !offer.booking.price_label.startsWith("Live") && (
+                        <div className="text-xs mt-1">{offer.booking.price_label}</div>
+                      )}
+                    </td>
+                    <td><BuyTicket offer={offer} compact /></td>
                   </tr>
                 ))}
               </tbody>

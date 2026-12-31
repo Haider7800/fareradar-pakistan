@@ -6,6 +6,7 @@ from app.agent.tools import (
     analyze_price_surge_tool,
     check_api_budget_tool,
     compute_pareto_and_best_value_tool,
+    cheapest_ticket_booking_tool,
     explain_recommendation_tool,
     fare_history_by_year_tool,
     model_evaluation_tool,
@@ -15,6 +16,7 @@ from app.agent.tools import (
 )
 from app.core.config import get_settings
 from app.services.ranking import normalize_weights
+from app.agent.tools import lowest_fare_answer
 
 SYSTEM_PROMPT = """You are FareRadar Pakistan, a domestic fare intelligence agent.
 Rules:
@@ -22,6 +24,7 @@ Rules:
 - Never invent fares, durations, or historical series.
 - Call tools in this order: validate_pk_route_tool, check_api_budget_tool, search_domestic_fares_tool, compute_pareto_and_best_value_tool, analyze_price_surge_tool, explain_recommendation_tool.
 - Quote only numbers returned by tools.
+- After a fare search, call cheapest_ticket_booking_tool and include the lowest fare and its booking link in your answer. Use only the links returned by that tool.
 - If validation fails, stop and report the error. Zero API credits must be spent.
 - If the user asks which year fares were high or low, or about fare history by year, call fare_history_by_year_tool and report its highest and lowest years.
 - If the user asks to predict or estimate a fare, call predict_fare_tool with route ORIGIN-DESTINATION.
@@ -54,6 +57,8 @@ def _run_deterministic(runtime: AgentRuntime) -> None:
     )
     analyze_price_surge_tool.invoke({"origin": origin, "destination": destination})
     explain_recommendation_tool.invoke({})
+    if parsed.get("intent") == "cheapest" and not runtime.error and (runtime.search or {}).get("offers"):
+        cheapest_ticket_booking_tool.invoke({})
 
 
 def _run_history(runtime: AgentRuntime) -> None:
@@ -204,9 +209,23 @@ def run_agent(
     finally:
         reset_runtime(token)
 
+    booking_answer = lowest_fare_answer(runtime)
+    if parsed.get("intent") in {"fare_history", "model_results", "predict_fare"}:
+        booking_answer = None
+    if booking_answer and runtime.explanation:
+        bullets = list(runtime.explanation.get("bullets") or [])
+        runtime.explanation = {
+            **runtime.explanation,
+            "bullets": [booking_answer["text"], *bullets] if parsed.get("intent") == "cheapest" else bullets,
+        }
+    if booking_answer and pipeline == "llm_tool_calling_agent" and llm_text:
+        if booking_answer["booking"]["url"] not in llm_text:
+            llm_text = llm_text + "\n\n" + booking_answer["text"]
+
     settings = get_settings()
     return {
         "query": runtime.query,
+        "booking_answer": booking_answer,
         "parsed": parsed,
         "pipeline": pipeline,
         "mode": "live" if (prefer_live and settings.live_fares_enabled) else "snapshot",
