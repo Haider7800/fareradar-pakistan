@@ -10,11 +10,14 @@ import SurgeChart from "./charts/SurgeChart";
 import { pkr } from "./format";
 import { BuyTicket, LowestFareCard, FareCard, PlaneIcon, cheapestOffer, initialBookingWindow, pakistanDate } from "./Booking";
 import { FareCalendar, HistoryPreview, SNAPSHOT_DATES, shortDate } from "./HomeSections";
+import PriceAlerts, { AgentAlertAnswer, SAVE_AGENT_ALERT } from "./PriceAlerts";
+import type { AlertResult } from "./PriceAlerts";
 import type { Airport, CorridorKpi, Meta, Offer, SearchResponse, SurgeCurve } from "./types";
 
 
 export default function App() {
-  const [tab, setTab] = useState<"radar" | "caa" | "history">("radar");
+  const [tab, setTab] = useState<"radar" | "caa" | "history" | "alerts">(() => window.location.hash === "#alerts" ? "alerts" : "radar");
+  const [alertCount, setAlertCount] = useState(0);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [airports, setAirports] = useState<Airport[]>([]);
   const [corridors, setCorridors] = useState<CorridorKpi[]>([]);
@@ -190,8 +193,10 @@ export default function App() {
     return list;
   }, [ranked, result, cardSort]);
 
-  function changeTab(next: "radar" | "caa" | "history") {
+  function changeTab(next: "radar" | "caa" | "history" | "alerts") {
     setTab(next);
+    if (next === "alerts") window.history.replaceState(null, "", window.location.pathname + window.location.search + "#alerts");
+    else if (window.location.hash === "#alerts") window.history.replaceState(null, "", window.location.pathname + window.location.search);
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 
@@ -207,6 +212,7 @@ export default function App() {
             <button type="button" aria-current={tab === "radar" ? "page" : undefined} onClick={() => changeTab("radar")}>Fare radar</button>
             <button type="button" aria-current={tab === "caa" ? "page" : undefined} onClick={() => changeTab("caa")}>CAA intelligence</button>
             <button type="button" aria-current={tab === "history" ? "page" : undefined} onClick={() => changeTab("history")}>Fare history &amp; trained model</button>
+            <button type="button" aria-current={tab === "alerts" ? "page" : undefined} onClick={() => changeTab("alerts")}>My alerts{alertCount > 0 ? " (" + alertCount + ")" : ""}</button>
           </nav>
           <div className="mode-badge" title={"Collected " + (meta?.inventory.snapshot_collected_at ?? "2026-12-20T04:30:00+05:00")}>
             <span className="status-dot" aria-hidden="true" />
@@ -398,6 +404,12 @@ export default function App() {
                 <p className="eyebrow">Agent answer</p>
                 {result.llm_narrative && <p className="whitespace-pre-line break-words">{result.llm_narrative}</p>}
                 <h3>{result.explanation.title}</h3>
+                {result.price_alert && (
+                  <AgentAlertAnswer alert={result.price_alert} onSave={() => {
+                    window.dispatchEvent(new CustomEvent(SAVE_AGENT_ALERT, { detail: result.price_alert }));
+                    changeTab("alerts");
+                  }} />
+                )}
                 {pick && !result.booking_answer && <p>Recommended: {pick.airline}, {pick.origin} → {pick.destination}, {pick.departure_date}, {pkr(pick.price_pkr)}.</p>}
                 <a href="#agent-trace" onClick={(e) => { e.preventDefault(); document.getElementById("agent-trace")?.scrollIntoView({ behavior: "smooth" }); }}>See the {result.trace?.length ?? 0} agent steps ↓</a>
               </div>
@@ -408,7 +420,9 @@ export default function App() {
         {error && <div className="alert" role="alert">{error}</div>}
         {tab === "radar" && result?.search?.warning && <div className="panel search-warning">{result.search.warning}</div>}
 
-        {tab === "caa" ? (
+        <PriceAlerts airports={airports} liveAvailable={meta?.mode === "live"} hidden={tab !== "alerts"} onCountChange={setAlertCount} />
+
+        {tab === "alerts" ? null : tab === "caa" ? (
           <CaaAnalytics data={caa} />
         ) : tab === "history" ? (
           <FareHistoryPanel />

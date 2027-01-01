@@ -60,6 +60,40 @@ def _find_airports(text: str) -> list[str]:
     return found
 
 
+ALERT_RE = re.compile(
+    r"\b(?:price[ -]drop alerts?|price alerts?|fare alerts?|alert me|notify me|remind me|"
+    r"tell me (?:if|when|once)|let me know (?:if|when|once)|set (?:an? |my )?alert)\b",
+    re.I,
+)
+ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+ALERT_PRICE = r"(?:pkr|rs\.?|₨)?\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(k|thousand)?"
+ALERT_TARGET_RE = re.compile(
+    r"\b(?:below|under|less than|lower than|beneath|cheaper than|drops? to|falls? to|"
+    r"goes? to|target(?: price)?(?: of| is)?)\s*" + ALERT_PRICE, re.I,
+)
+
+
+def _alert_fields(text: str) -> dict:
+    cleaned = ISO_DATE_RE.sub(" ", text)
+    match = ALERT_TARGET_RE.search(cleaned)
+    if not match:
+        match = re.search(r"(?:pkr|rs\.?|₨)\s*" + ALERT_PRICE, cleaned, re.I)
+    if not match:
+        match = re.search(r"(\d[\d,]*)\s*(k|thousand)?\s*(?:pkr|rupees)\b", cleaned, re.I)
+    target = None
+    if match:
+        value = float(match.group(1).replace(",", ""))
+        if match.group(2):
+            value *= 1000
+        target = int(value)
+    dates = ISO_DATE_RE.findall(text)
+    return {
+        "alert_target_pkr": target,
+        "alert_date_from": dates[0] if dates else "",
+        "alert_date_to": dates[1] if len(dates) > 1 else "",
+    }
+
+
 def parse_query(text: str) -> dict:
     raw = (text or "").strip()
     airports = _find_airports(raw)
@@ -68,7 +102,12 @@ def parse_query(text: str) -> dict:
     days = int(window_match.group(1)) if window_match else 7
     max_price = int(under_match.group(1).replace(",", "")) if under_match else None
     intent = "best_value"
-    if YEAR_RE.search(raw) and re.search(r"\b(fare|fares|price|prices|high|low|expensive|cheap)\b", raw, re.I):
+    if ALERT_RE.search(raw) and re.search(
+        r"\b(?:alert|alerts|price|prices|fare|fares|drop|drops|fall|falls|below|under|pkr|cheap|cheaper|notify)\b",
+        raw, re.I,
+    ):
+        intent = "price_alert"
+    elif YEAR_RE.search(raw) and re.search(r"\b(fare|fares|price|prices|high|low|expensive|cheap)\b", raw, re.I):
         intent = "fare_history"
     elif PREDICT_RE.search(raw):
         intent = "predict_fare"
@@ -121,7 +160,7 @@ def parse_query(text: str) -> dict:
         if not destination:
             missing.append("destination")
 
-    return {
+    result = {
         "raw": raw,
         "intent": intent,
         "origin": origin,
@@ -134,3 +173,6 @@ def parse_query(text: str) -> dict:
         "airports_mentioned": airports,
         "airline": airline,
     }
+    if intent == "price_alert":
+        result.update(_alert_fields(raw))
+    return result

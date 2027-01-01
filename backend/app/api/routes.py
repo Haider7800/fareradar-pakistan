@@ -24,6 +24,7 @@ from app.services.ranking import (
 from app.services.surge import all_route_surge_kpis, route_surge_curve
 from app.services.fare_history import fare_history
 from app.services.booking import BookingError, lookup_booking
+from app.services.alerts import AlertCheckRequest, check_alerts
 from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
 
 router = APIRouter(prefix="/api")
@@ -77,6 +78,7 @@ def meta():
             "Compare Islamabad to Skardu vs Gilgit",
             "Which year were fares highest and lowest?",
             "Predict fare from Karachi to Lahore on Airblue 7 days out",
+            "Tell me if KHI to LHE drops below 20000",
         ],
     }
 
@@ -296,3 +298,15 @@ def model_predict(payload: dict):
 @router.get("/budget")
 def budget():
     return budget_snapshot()
+
+
+@router.post("/alerts/check")
+def check_price_alerts(payload: AlertCheckRequest):
+    """Check browser-saved price alerts against current fares. Stores no alerts."""
+    try:
+        return check_alerts(payload.alerts)
+    except RouteValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": exc.code, "message": exc.message, "details": exc.details, "credits_spent": 0},
+        )

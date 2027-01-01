@@ -380,6 +380,90 @@ def cheapest_ticket_booking_tool() -> str:
     return _dump(output)
 
 
+@tool
+def price_alert_check_tool(
+    origin: str,
+    destination: str,
+    target_price_pkr: int,
+    date_from: str = "",
+    date_to: str = "",
+) -> str:
+    """Check whether current fares for a Pakistan domestic route are below a target price in PKR.
+
+    Optional dates use YYYY-MM-DD. date_from alone means one date; both dates mean an inclusive range.
+    This only checks the current status and does not save an alert.
+    """
+    from pydantic import ValidationError
+
+    from app.services.alerts import PriceAlert, check_alerts, money, validate_alert
+
+    runtime = get_runtime()
+    inputs = {
+        "origin": origin,
+        "destination": destination,
+        "target_price_pkr": target_price_pkr,
+        "date_from": date_from,
+        "date_to": date_to,
+    }
+    try:
+        alert = PriceAlert(
+            origin=origin,
+            destination=destination,
+            target_price_pkr=target_price_pkr,
+            date_from=date_from or None,
+            date_to=date_to or None,
+        )
+        validate_alert(alert)
+        checked = check_alerts([alert])
+    except (RouteValidationError, ValidationError) as exc:
+        if isinstance(exc, RouteValidationError):
+            error = {"code": exc.code, "message": exc.message, "details": exc.details, "credits_spent": 0}
+        else:
+            message = exc.errors()[0].get("msg", "Check the alert details.")
+            error = {"code": "BAD_INPUT", "message": message.removeprefix("Value error, "), "credits_spent": 0}
+        runtime.error = error
+        record_step("price_alert_check", inputs, error, status="rejected")
+        return _dump(error)
+
+    runtime.credits_spent += checked["credits_spent"]
+    result = checked["results"][0]
+    note = (
+        "This is a one-time check. To save this alert, use the My alerts panel. "
+        "Saved alerts are checked only when you open the site."
+    )
+    bullets = [f"Target: {money(target_price_pkr)}. Source: {result['source_label']}.", note]
+    low = result.get("cheapest")
+    runtime.error = None
+    runtime.price_alert = {**result, "note": note}
+    runtime.explanation = {
+        "title": result["message"],
+        "bullets": bullets,
+        "grounded": True,
+        "pick": None,
+    }
+    output = {
+        **{k: v for k, v in result.items() if k != "cheapest"},
+        "cheapest": (
+            {
+                "airline": low["airline"],
+                "departure_date": low["departure_date"],
+                "price_pkr": low["price_pkr"],
+                "booking_url": low["booking"]["url"],
+            }
+            if low
+            else None
+        ),
+        "note": note,
+    }
+    record_step(
+        "price_alert_check",
+        inputs,
+        output,
+        status="error" if result["status"] == "error" else "ok",
+    )
+    return _dump(output)
+
+
 TOOLS = [
     validate_pk_route_tool,
     check_api_budget_tool,
@@ -391,4 +475,5 @@ TOOLS = [
     predict_fare_tool,
     model_evaluation_tool,
     cheapest_ticket_booking_tool,
+    price_alert_check_tool,
 ]

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.agent.context import AgentRuntime, reset_runtime, set_runtime
+from app.agent.context import AgentRuntime, record_step, reset_runtime, set_runtime
 from app.agent.parser import parse_query
 from app.agent.tools import (
     analyze_price_surge_tool,
@@ -16,7 +16,7 @@ from app.agent.tools import (
 )
 from app.core.config import get_settings
 from app.services.ranking import normalize_weights
-from app.agent.tools import lowest_fare_answer
+from app.agent.tools import lowest_fare_answer, price_alert_check_tool
 
 SYSTEM_PROMPT = """You are FareRadar Pakistan, a domestic fare intelligence agent.
 Rules:
@@ -29,6 +29,7 @@ Rules:
 - If the user asks which year fares were high or low, or about fare history by year, call fare_history_by_year_tool and report its highest and lowest years.
 - If the user asks to predict or estimate a fare, call predict_fare_tool with route ORIGIN-DESTINATION.
 - If the user asks about the trained model accuracy, call model_evaluation_tool.
+- If the user asks to be told, notified or alerted when a fare drops below a price (for example "tell me if KHI to LHE drops below 20000"), call only price_alert_check_tool and report its status. Never claim that the alert was saved; tell the user to save it in the My alerts panel.
 - The yearly series is the PBS economy air fare per km (PKR per person per km), not a ticket price. Say so.
 """
 
@@ -100,8 +101,34 @@ def _run_model_results(runtime: AgentRuntime) -> None:
     fare_history_by_year_tool.invoke({"period_type": "calendar"})
 
 
+def _run_price_alert(runtime: AgentRuntime) -> None:
+    parsed = runtime.parsed
+    target = parsed.get("alert_target_pkr") or parsed.get("max_price_pkr")
+    if not target:
+        runtime.error = {
+            "code": "BAD_INPUT",
+            "message": "Enter a target price in PKR, for example: tell me if KHI to LHE drops below 20000.",
+            "credits_spent": 0,
+        }
+        record_step("price_alert_check", {}, runtime.error, status="rejected")
+        return
+    date_from = parsed.get("alert_date_from") or parsed.get("departure_date") or ""
+    price_alert_check_tool.invoke(
+        {
+            "origin": parsed.get("origin") or "",
+            "destination": parsed.get("destination") or "",
+            "target_price_pkr": int(target),
+            "date_from": date_from,
+            "date_to": parsed.get("alert_date_to") or "",
+        }
+    )
+
+
 def _dispatch(runtime: AgentRuntime) -> None:
     intent = runtime.parsed.get("intent")
+    if intent == "price_alert":
+        _run_price_alert(runtime)
+        return
     if intent == "fare_history":
         _run_history(runtime)
     elif intent == "predict_fare":
@@ -210,7 +237,7 @@ def run_agent(
         reset_runtime(token)
 
     booking_answer = lowest_fare_answer(runtime)
-    if parsed.get("intent") in {"fare_history", "model_results", "predict_fare"}:
+    if runtime.price_alert or parsed.get("intent") in {"fare_history", "model_results", "predict_fare", "price_alert"}:
         booking_answer = None
     if booking_answer and runtime.explanation:
         bullets = list(runtime.explanation.get("bullets") or [])
@@ -228,7 +255,8 @@ def run_agent(
         "booking_answer": booking_answer,
         "parsed": parsed,
         "pipeline": pipeline,
-        "mode": "live" if (prefer_live and settings.live_fares_enabled) else "snapshot",
+        "mode": runtime.price_alert["mode"] if runtime.price_alert else ("live" if (prefer_live and settings.live_fares_enabled) else "snapshot"),
+        "price_alert": runtime.price_alert,
         "llm_enabled": settings.llm_ready,
         "llm_narrative": llm_text,
         "trace": runtime.trace,

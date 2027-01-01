@@ -1,0 +1,71 @@
+.price-alerts { padding: 28px; margin-top: 8px; }
+.price-alerts[hidden] { display: none; }
+.alerts-heading, .alerts-list-head, .price-alert-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.alerts-heading h2 { font-size: 38px; margin: 8px 0; display: flex; align-items: center; gap: 12px; }
+.alerts-count { font-size: 14px; letter-spacing: 0; background: var(--lime); color: #071326; border-radius: 999px; padding: 3px 11px; font-weight: 700; }
+.alerts-info { margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.alerts-info strong { color: var(--text); }
+.alerts-form { background: #f5f7fc; color: #0b1730; padding: 20px; border-radius: 18px; }
+.alerts-form h3, .alerts-list-head h3 { font-size: 19px; }
+.alerts-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 14px; }
+.alerts-fields label { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; }
+#price-alerts.panel .alerts-fields select, #price-alerts.panel .alerts-fields input { width: 100%; min-width: 0; height: 46px; padding: 9px 11px; border: 1px solid #cbd5e6; border-radius: 11px; background: #fff; color: #0b1730; font-size: 15px; font-weight: 500; color-scheme: light; }
+.alerts-create { flex: 0 0 auto; min-height: 46px; padding: 11px 22px; border: 1px solid #a9d92c; border-radius: 12px; background: var(--lime); color: #071326; font-weight: 700; }
+.alerts-create:hover:not(:disabled) { background: #baf13c; }
+.alerts-fields:has(input) { align-items: end; }
+.alerts-form .alerts-hint { margin-top: 12px; color: #475569; font-size: 12px; line-height: 1.5; }
+.alerts-date-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.alerts-date-chips button { background: #fff; border: 1px solid #cbd5e6; border-radius: 999px; padding: 4px 11px; font-size: 12px; color: #0b1730; }
+.alerts-date-chips button:hover { border-color: #0b1730; }
+.alerts-error { margin-top: 16px; padding: 12px 14px; border: 1px solid rgba(255,194,125,.5); border-radius: 12px; color: var(--amber); background: rgba(255,194,125,.08); font-size: 14px; }
+.alerts-list-head { margin: 26px 0 14px; }
+.alerts-list-head > div { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+.alerts-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.price-alert-card { min-width: 0; display: flex; flex-direction: column; background: rgba(16,34,68,.75); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.price-alert-card.is-below { border-color: rgba(204,255,77,.65); background: linear-gradient(135deg, rgba(204,255,77,.08), rgba(16,34,68,.75) 60%); }
+.price-alert-top { align-items: flex-start; }
+.price-alert-top h4 { font-size: 20px; font-weight: 600; margin-bottom: 3px; }
+.alerts-delete { color: var(--muted); font-size: 13px; text-decoration: underline; padding: 3px 0; }
+.alerts-delete:hover { color: var(--text); }
+.alerts-target { margin-top: 14px; font-size: 13px; color: var(--muted); }
+.alerts-target strong { color: var(--text); }
+.price-alert-status { margin: 8px 0 12px; font-size: 17px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+.is-below .price-alert-status { color: var(--lime); }
+.price-alert-source { font-size: 12px; line-height: 1.6; }
+.price-alert-buy { margin-top: auto; padding-top: 8px; }
+.price-alert-buy > div > div { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.alerts-empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px; text-align: center; font-size: 14px; }
+.alerts-footer { font-size: 12px; margin-top: 20px; line-height: 1.6; }
+.agent-alert-answer { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 12px 0; }
+.agent-alert-answer > div > div { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+@media (max-width: 800px) {
+  .alerts-list { grid-template-columns: minmax(0, 1fr); }
+  .price-alerts { padding: 20px; }
+}
+@media (max-width: 560px) {
+  .price-alerts { padding: 16px; margin-top: 0; }
+  .alerts-heading { flex-direction: column; align-items: stretch; gap: 14px; }
+  .alerts-heading h2 { font-size: 30px; }
+  .alerts-heading h2 + p { font-size: 14px; }
+  .alerts-info { margin: 14px 0; }
+  .alerts-form { padding: 14px; }
+  .alerts-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #price-alerts.panel .alerts-fields select, #price-alerts.panel .alerts-fields input { padding-inline: 8px; font-size: 14px; }
+  .alerts-create { grid-column: 1 / -1; }
+  .alerts-list-head { align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+  .alerts-list-head > div { justify-content: flex-start; }
+  .price-alert-card { padding: 15px; }
+}
+
+@media (max-width: 560px) {
+  .main-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 18px; }
+  .main-nav button { padding: 8px; white-space: normal; }
+}
+
+#price-alerts.panel .alerts-fields input::placeholder { color: #64748b; opacity: 1; }
+#price-alerts.panel .alerts-fields input::-webkit-calendar-picker-indicator { opacity: .75; }
+
+@media (max-width: 560px) {
+  html body .topbar .main-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 18px; }
+  html body .topbar .main-nav button { padding: 6px 8px; font-size: 12px; line-height: 1.2; border-radius: 12px; white-space: nowrap; }
+}

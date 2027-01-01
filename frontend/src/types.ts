@@ -1,3 +1,5 @@
+import type { AlertResult } from "./PriceAlerts";
+
 export type Airport = {
   iata_code: string;
   name: string;
@@ -99,6 +101,7 @@ export type Distribution = {
 };
 
 export type SearchResponse = {
+  price_alert?: AlertResult | null;
   booking_answer?: { text: string; offer_id: string; booking: BookingInfo } | null;
   fare_history?: any;
   prediction?: any;
