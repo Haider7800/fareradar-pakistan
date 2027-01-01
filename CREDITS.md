@@ -77,3 +77,35 @@ Pakistan outline coordinates are a simplified public boundary polygon used only 
 - Trained on `data/pk_domestic_fares_live_2026_12_20.csv` (258 real fares) with `scripts/train_fare_model.py`.
 - Gradient boosting regressor. Held-out test MAE PKR 4,775, RMSE PKR 8,180, R² 0.910, MAPE 11.7% (52 test fares).
 - Baseline (overall median) on the same test fares: MAE PKR 15,263.
+
+
+## Bus and train snapshot — `data/ground_fares_snapshot.json`
+
+Collected by FareRadar on 2027-01-01 (PKT). Every row stores its `source_url`, the date the source says it checked the operator or booking system (`source_observed`), and `collected_on`.
+
+The train and bus figures were read from Pakistan Era (pakera.pk) guides. Those guides say they copied the numbers from the official Pakistan Railways booking system (pakrailways.gov.pk) or from the operator's own booking page, and they print the date they checked. FareRadar did not read pakrailways.gov.pk directly, because that site did not load from this environment. Pakistan Era does not state an open-data license, so these pages are cited as the source and the underlying operator is named on each row.
+
+| What | Source page | Source checked |
+|---|---|---|
+| Karachi–Lahore trains | https://pakera.pk/karachi-to-lahore-train-timings-fare-every-train/ | 4 Nov 2026, travel 7 Nov 2026 |
+| Karachi–Rawalpindi trains | https://pakera.pk/karachi-to-rawalpindi-train-timings-fare-every-train/ | 2 Nov 2026, travel 5 Nov 2026 |
+| Karachi–Multan trains | https://pakera.pk/karachi-to-multan-train-timings-fare-every-train/ | 4 Nov 2026, travel 7 Nov 2026 |
+| Lahore–Multan trains | https://pakera.pk/lahore-to-multan-train-timings-fare-every-train/ | 4 Nov 2026, travel 7 Nov 2026 |
+| Lahore–Peshawar trains | https://pakera.pk/lahore-to-peshawar-train-timings-fare-every-train/ | 4 Nov 2026, travel 7 Nov 2026 |
+| Lahore–Rawalpindi trains | https://pakera.pk/lahore-to-rawalpindi-train-timings-fare-every-train/ | 2 Nov 2026, travel 5 Nov 2026 |
+| Faisalabad trains | https://pakera.pk/faisalabad-train-timings-fare-karachi-rawalpindi/ | 15 Nov 2026, travel 18 Nov 2026 |
+| Rawalpindi–Multan trains | https://pakera.pk/rawalpindi-to-multan-train-timings-fare-every-train/ | 15 Nov 2026, travel 18 Nov 2026 |
+| Rawalpindi–Peshawar trains (times only) | https://pakera.pk/rawalpindi-to-peshawar-train-timings-khyber-mail-awam-jaffar/ | 2 Nov 2026, travel 5 Nov 2026 |
+| Tezgam stops | https://pakera.pk/tezgam-timings-fare-stops-karachi-rawalpindi/ | 2 Nov 2026 |
+| Jaffar Express, Quetta | https://pakera.pk/jaffar-express-timings-fare-stops-quetta-peshawar/ | 2 Nov 2026, travel 5 Nov 2026 |
+| Pakistan Railways luggage | https://pakera.pk/pakistan-railways-luggage-allowance/ | 3 Oct 2026 |
+| Pakistan Railways e-ticket refunds | https://pakera.pk/cancel-pakistan-railways-e-ticket-refund-deductions/ | as stated on the page |
+| Faisal Movers fares, terminals, rules | https://pakera.pk/faisal-movers-booking-terminals/ | 29 Dec 2026, travel 5 Jan 2027 |
+| Niazi Express fares and rules | https://pakera.pk/niazi-express-booking-terminals/ | 29–30 Sep 2026 |
+| Daewoo Express rules | https://pakera.pk/daewoo-express-booking-online-fare/ | 17 Sep 2026 |
+| Daewoo Express terminals | https://pakera.pk/daewoo-express-terminals-list/ | as stated on the page |
+| Daewoo air-conditioned buses | https://www.daewoo.com.pk/ | read 2027-01-01 |
+
+Booking links go to the operators: Pakistan Railways e-ticketing https://www.pakrailways.gov.pk/ (Rabta app), Faisal Movers https://faisalmovers.com/booking/, Daewoo Express https://daewoo.com.pk/, Niazi Express https://niaziexpress.com.pk/.
+
+Not used: third-party directory pages such as daewooexpress.pk that publish Daewoo fares. Pakistan Era notes that those pages are not Daewoo's own site, and Daewoo shows fares only in a live search. Daewoo fares are therefore left blank. Skyways and Bilal Travels are not included because no published fare was confirmed.

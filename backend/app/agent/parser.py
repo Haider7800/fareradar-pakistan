@@ -94,6 +94,16 @@ def _alert_fields(text: str) -> dict:
     }
 
 
+GROUND_RE = re.compile(
+    r"\b(bus|buses|coach|coaches|daewoo|faisal movers|niazi|train|trains|railway|railways|rail|"
+    r"tezgam|green line|karakoram|khyber mail|awam|jaffar|cheapest way|best way|how (?:can|do|should) i (?:go|travel)|"
+    r"ways? to (?:go|travel)|by road)\b",
+    re.I,
+)
+BUS_RE = re.compile(r"\b(bus|buses|coach|coaches|daewoo|faisal movers|niazi)\b", re.I)
+TRAIN_RE = re.compile(r"\b(train|trains|railway|railways|rail|tezgam|green line|karakoram|khyber mail|awam|jaffar)\b", re.I)
+
+
 def parse_query(text: str) -> dict:
     raw = (text or "").strip()
     airports = _find_airports(raw)
@@ -102,7 +112,9 @@ def parse_query(text: str) -> dict:
     days = int(window_match.group(1)) if window_match else 7
     max_price = int(under_match.group(1).replace(",", "")) if under_match else None
     intent = "best_value"
-    if ALERT_RE.search(raw) and re.search(
+    if GROUND_RE.search(raw) and not ALERT_RE.search(raw):
+        intent = "ground_travel"
+    elif ALERT_RE.search(raw) and re.search(
         r"\b(?:alert|alerts|price|prices|fare|fares|drop|drops|fall|falls|below|under|pkr|cheap|cheaper|notify)\b",
         raw, re.I,
     ):
@@ -175,4 +187,11 @@ def parse_query(text: str) -> dict:
     }
     if intent == "price_alert":
         result.update(_alert_fields(raw))
+    if intent == "ground_travel":
+        bus, train = bool(BUS_RE.search(raw)), bool(TRAIN_RE.search(raw))
+        result["ground_mode"] = "bus" if bus and not train else "train" if train and not bus else "all"
+        result["ground_sort"] = "fastest" if FASTEST_RE.search(raw) else "cheapest"
+        for key in ("origin", "destination"):
+            if result.get(key) == "ISB":
+                result[key] = "RWP"
     return result

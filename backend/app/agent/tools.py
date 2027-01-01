@@ -464,6 +464,106 @@ def price_alert_check_tool(
     return _dump(output)
 
 
+def _pkr(value) -> str:
+    return f"PKR {int(value):,}"
+
+
+def _mode_line(label: str, item: dict | None) -> str:
+    if not item:
+        return f"{label}: no saved option for this route."
+    name = item.get("service_name") or item.get("operator")
+    if item.get("service_number"):
+        name = f"{name} {item['service_number']}"
+    if item.get("price_pkr") is None:
+        price = "fare not confirmed, check on operator site"
+    else:
+        price = _pkr(item["price_pkr"])
+        if item.get("price_max_pkr"):
+            price += f" to {_pkr(item['price_max_pkr'])}"
+        if item.get("price_class"):
+            price += f" ({item['price_class']})"
+    time = item.get("duration_text") or "travel time not listed"
+    if item.get("departure_date"):
+        time += f", departs {item['departure_date']}"
+    elif item.get("departure_time"):
+        time += f", leaves {item['departure_time']}"
+    return f"{label}: {name}, {price}, {time}. Book: {item['booking_url']}"
+
+
+@tool
+def compare_travel_modes_tool(origin: str, destination: str, mode: str = "all", sort: str = "cheapest") -> str:
+    """Compare flights, buses and trains between two Pakistani cities.
+
+    mode is all, bus or train. sort is cheapest or fastest.
+    Uses only the saved, dated snapshots and never invents a fare or time.
+    """
+    from app.services.ground import GroundRouteError, compare_modes, search_ground
+
+    runtime = get_runtime()
+    inputs = {"origin": origin, "destination": destination, "mode": mode, "sort": sort}
+    try:
+        comparison = compare_modes(origin, destination)
+        listings = {}
+        for m in ("bus", "train"):
+            if mode in ("all", m):
+                found = search_ground(m, origin, destination, sort if sort in ("cheapest", "fastest") else "cheapest")
+                listings[m] = [
+                    {
+                        "operator": s["operator"],
+                        "service": s["service_name"],
+                        "number": s.get("service_number"),
+                        "lowest_fare_pkr": s["lowest_fare_pkr"],
+                        "fares": s["fares"],
+                        "departure_time": s.get("departure_time"),
+                        "arrival_time": s.get("arrival_time"),
+                        "duration_text": s.get("duration_text"),
+                        "booking_url": s["booking_url"],
+                        "source_url": s["source_url"],
+                        "collected_on": s["collected_on"],
+                    }
+                    for s in found["services"][:6]
+                ]
+    except GroundRouteError as exc:
+        error = {"code": "BAD_ROUTE", "message": exc.message, "credits_spent": 0}
+        runtime.error = error
+        record_step("compare_travel_modes", inputs, error, status="rejected")
+        return _dump(error)
+
+    modes = comparison["modes"]
+    route = f"{comparison['origin_name']} to {comparison['destination_name']}"
+    bullets = [_mode_line(label, modes[key]) for key, label in (("flight", "Flight"), ("bus", "Bus"), ("train", "Train"))]
+    if comparison["cheapest_mode"]:
+        cheapest_item = modes[comparison["cheapest_mode"]]
+        title = f"Cheapest saved way from {route}: {comparison['cheapest_mode']}, {_pkr(cheapest_item['price_pkr'])}"
+    else:
+        title = f"No confirmed fare from {route} yet. Check on the operator site."
+    if mode in ("bus", "train") and listings.get(mode):
+        sort_word = "fastest" if sort == "fastest" else "cheapest"
+        first = listings[mode][0]
+        label = first["service"] + (f" {first['number']}" if first.get("number") else "")
+        fare = _pkr(first["lowest_fare_pkr"]) if first["lowest_fare_pkr"] is not None else "fare not confirmed"
+        title = f"{sort_word.capitalize()} saved {mode} from {route}: {label}, {fare}"
+        for s in listings[mode][:5]:
+            fare = _pkr(s["lowest_fare_pkr"]) if s["lowest_fare_pkr"] is not None else "fare not confirmed"
+            when = f"leaves {s['departure_time']}" if s.get("departure_time") else "departure time not listed"
+            dur = s.get("duration_text") or "travel time not listed"
+            number = f" {s['number']}" if s.get("number") else ""
+            bullets.append(f"{s['service']}{number}: {fare}, {when}, {dur}")
+    bullets.append(
+        f"Bus and train data: saved snapshot collected {comparison['collected_on']}. "
+        "Flight fares: saved snapshot collected 2026-12-20. Blank details mean check on the operator site."
+    )
+    runtime.error = None
+    runtime.ground_travel = {**comparison, "requested_mode": mode, "sort": sort, "listings": listings}
+    runtime.explanation = {"title": title, "bullets": bullets, "grounded": True, "pick": None}
+    output = {"title": title, "cheapest_mode": comparison["cheapest_mode"], "fastest_mode": comparison["fastest_mode"], "modes": {
+        k: ({kk: v.get(kk) for kk in ("operator", "service_name", "service_number", "price_pkr", "duration_text", "booking_url")} if v else None)
+        for k, v in modes.items()
+    }}
+    record_step("compare_travel_modes", inputs, output)
+    return _dump(output)
+
+
 TOOLS = [
     validate_pk_route_tool,
     check_api_budget_tool,
@@ -476,4 +576,5 @@ TOOLS = [
     model_evaluation_tool,
     cheapest_ticket_booking_tool,
     price_alert_check_tool,
+    compare_travel_modes_tool,
 ]

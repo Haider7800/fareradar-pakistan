@@ -60,6 +60,35 @@ If `LLM_ENABLED=true` and a Gemini or OpenAI key is set, a LangChain `create_age
 
 ![Price-drop alerts on FareRadar](docs/price-alerts.png)
 
+## Bus and train options
+
+FareRadar now has a mode switch: **Flights / Bus / Train / Compare all**.
+
+- **Bus** and **Train** search the same cities: Karachi, Lahore, Islamabad/Rawalpindi, Multan, Faisalabad, Peshawar and Quetta, where a saved service exists.
+- Each option shows the operator, train name and number, fare for each class, departure and arrival time, travel time, main stops, terminal or station, baggage, refund rule and amenities.
+- Anything the source did not confirm is left blank and the card says **Check on operator site**.
+- Each card has a **Book** button to the operator's booking page and a **Source · collected date** link.
+- Sort by **Cheapest** or **Fastest**.
+- **Compare all** shows the cheapest saved flight, bus and train for one route, with price, time and a book button.
+- The agent understands questions such as "cheapest way from Lahore to Karachi", "train from Lahore to Rawalpindi" and "bus from Lahore to Islamabad". It uses the `compare_travel_modes_tool`.
+
+### Where the bus and train data comes from
+
+The data is a dated snapshot in `data/ground_fares_snapshot.json`, collected on 2027-01-01. It is not live. Each row keeps its source URL and the date the source checked the booking system. The sources are Pakistan Era guides that say they copied the figures from the Pakistan Railways booking system or the operator's booking page. See `CREDITS.md`.
+
+Coverage is limited on purpose:
+
+- Trains: Pakistan Railways, with fares on most saved routes. Rawalpindi to Karachi, Rawalpindi–Peshawar, and the Quetta legs except Quetta to Peshawar have times but no confirmed fare.
+- Buses: Faisal Movers and Niazi Express have published fares on some routes. Daewoo Express is listed with terminals and rules, but its fares are blank because Daewoo shows fares only in a live search.
+- Bus departure times were not published in the sources, so they are blank.
+- Skyways and Bilal Travels are not included.
+
+### Bus and train API
+
+- `GET /api/ground/search?mode=bus|train&origin=LHE&destination=KHI&sort=cheapest|fastest`
+- `GET /api/ground/compare?origin=LHE&destination=KHI`
+- `GET /api/ground/coverage`
+
 ## Buy the cheapest ticket
 
 - **Find the lowest fare:** Search for a route, or ask the agent: `cheapest ticket Karachi to Lahore`. The **Lowest fare** card at the top of the results shows the cheapest ticket returned for that search.

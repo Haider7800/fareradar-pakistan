@@ -26,6 +26,7 @@ from app.services.fare_history import fare_history
 from app.services.booking import BookingError, lookup_booking
 from app.services.alerts import AlertCheckRequest, check_alerts
 from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
+from app.services.ground import GroundRouteError, compare_modes, ground_coverage, search_ground
 
 router = APIRouter(prefix="/api")
 
@@ -310,3 +311,32 @@ def check_price_alerts(payload: AlertCheckRequest):
             status_code=422,
             detail={"code": exc.code, "message": exc.message, "details": exc.details, "credits_spent": 0},
         )
+
+
+@router.get("/ground/coverage")
+def ground_coverage_route():
+    return ground_coverage()
+
+
+@router.get("/ground/search")
+def ground_search(
+    mode: str = Query(default="train", pattern="^(bus|train)$"),
+    origin: str = Query(min_length=2, max_length=40),
+    destination: str = Query(min_length=2, max_length=40),
+    sort: str = Query(default="cheapest", pattern="^(cheapest|fastest)$"),
+):
+    try:
+        return search_ground(mode, origin, destination, sort)
+    except GroundRouteError as exc:
+        raise HTTPException(status_code=422, detail={"code": "BAD_ROUTE", "message": exc.message, "credits_spent": 0})
+
+
+@router.get("/ground/compare")
+def ground_compare(
+    origin: str = Query(min_length=2, max_length=40),
+    destination: str = Query(min_length=2, max_length=40),
+):
+    try:
+        return compare_modes(origin, destination)
+    except GroundRouteError as exc:
+        raise HTTPException(status_code=422, detail={"code": "BAD_ROUTE", "message": exc.message, "credits_spent": 0})

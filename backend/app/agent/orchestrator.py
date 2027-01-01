@@ -16,7 +16,7 @@ from app.agent.tools import (
 )
 from app.core.config import get_settings
 from app.services.ranking import normalize_weights
-from app.agent.tools import lowest_fare_answer, price_alert_check_tool
+from app.agent.tools import lowest_fare_answer, price_alert_check_tool, compare_travel_modes_tool
 
 SYSTEM_PROMPT = """You are FareRadar Pakistan, a domestic fare intelligence agent.
 Rules:
@@ -30,6 +30,7 @@ Rules:
 - If the user asks to predict or estimate a fare, call predict_fare_tool with route ORIGIN-DESTINATION.
 - If the user asks about the trained model accuracy, call model_evaluation_tool.
 - If the user asks to be told, notified or alerted when a fare drops below a price (for example "tell me if KHI to LHE drops below 20000"), call only price_alert_check_tool and report its status. Never claim that the alert was saved; tell the user to save it in the My alerts panel.
+- If the user asks about a bus, a train, or the cheapest way to travel between cities, call compare_travel_modes_tool and quote only its fares, times and booking links.
 - The yearly series is the PBS economy air fare per km (PKR per person per km), not a ticket price. Say so.
 """
 
@@ -124,8 +125,33 @@ def _run_price_alert(runtime: AgentRuntime) -> None:
     )
 
 
+def _run_ground(runtime: AgentRuntime) -> None:
+    parsed = runtime.parsed
+    origin = parsed.get("origin") or ""
+    destination = parsed.get("destination") or ""
+    if not origin or not destination:
+        runtime.error = {
+            "code": "BAD_ROUTE",
+            "message": "Name two cities, for example: cheapest way from Lahore to Karachi.",
+            "credits_spent": 0,
+        }
+        record_step("compare_travel_modes", {"origin": origin, "destination": destination}, runtime.error, status="rejected")
+        return
+    compare_travel_modes_tool.invoke(
+        {
+            "origin": origin,
+            "destination": destination,
+            "mode": parsed.get("ground_mode") or "all",
+            "sort": parsed.get("ground_sort") or "cheapest",
+        }
+    )
+
+
 def _dispatch(runtime: AgentRuntime) -> None:
     intent = runtime.parsed.get("intent")
+    if intent == "ground_travel":
+        _run_ground(runtime)
+        return
     if intent == "price_alert":
         _run_price_alert(runtime)
         return
@@ -239,6 +265,8 @@ def run_agent(
     booking_answer = lowest_fare_answer(runtime)
     if runtime.price_alert or parsed.get("intent") in {"fare_history", "model_results", "predict_fare", "price_alert"}:
         booking_answer = None
+    if parsed.get("intent") == "ground_travel":
+        booking_answer = None
     if booking_answer and runtime.explanation:
         bullets = list(runtime.explanation.get("bullets") or [])
         runtime.explanation = {
@@ -257,6 +285,7 @@ def run_agent(
         "pipeline": pipeline,
         "mode": runtime.price_alert["mode"] if runtime.price_alert else ("live" if (prefer_live and settings.live_fares_enabled) else "snapshot"),
         "price_alert": runtime.price_alert,
+        "ground_travel": runtime.ground_travel,
         "llm_enabled": settings.llm_ready,
         "llm_narrative": llm_text,
         "trace": runtime.trace,

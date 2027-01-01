@@ -11,6 +11,8 @@ import { pkr } from "./format";
 import { BuyTicket, LowestFareCard, FareCard, PlaneIcon, cheapestOffer, initialBookingWindow, pakistanDate } from "./Booking";
 import { FareCalendar, HistoryPreview, SNAPSHOT_DATES, shortDate } from "./HomeSections";
 import PriceAlerts, { AgentAlertAnswer, SAVE_AGENT_ALERT } from "./PriceAlerts";
+import GroundTravel, { ModeSwitch } from "./GroundTravel";
+import type { TravelMode } from "./GroundTravel";
 import type { AlertResult } from "./PriceAlerts";
 import type { Airport, CorridorKpi, Meta, Offer, SearchResponse, SurgeCurve } from "./types";
 
@@ -18,6 +20,10 @@ import type { Airport, CorridorKpi, Meta, Offer, SearchResponse, SurgeCurve } fr
 export default function App() {
   const [tab, setTab] = useState<"radar" | "caa" | "history" | "alerts">(() => window.location.hash === "#alerts" ? "alerts" : "radar");
   const [alertCount, setAlertCount] = useState(0);
+  const [travelMode, setTravelMode] = useState<TravelMode>(() => {
+    const hash = window.location.hash.replace("#", "");
+    return hash === "bus" || hash === "train" || hash === "compare" ? hash : "flights";
+  });
   const [meta, setMeta] = useState<Meta | null>(null);
   const [airports, setAirports] = useState<Airport[]>([]);
   const [corridors, setCorridors] = useState<CorridorKpi[]>([]);
@@ -221,7 +227,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="container main-content">
+      <main className={"container main-content" + (travelMode !== "flights" ? " hide-flights" : "")}>
         {tab === "radar" && (
           <section className="hero">
             <div className="hero-copy">
@@ -292,7 +298,12 @@ export default function App() {
         )}
 
         {tab === "radar" && (
-          <section className="search-panel" id="search">
+          <ModeSwitch mode={travelMode} onChange={(m) => { setTravelMode(m); window.history.replaceState(null, "", m === "flights" ? window.location.pathname : "#" + m); }} />
+        )}
+        {tab === "radar" && travelMode !== "flights" && <GroundTravel mode={travelMode} />}
+
+        {tab === "radar" && (
+          <section className="search-panel flight-only" id="search">
             <form onSubmit={(event) => { event.preventDefault(); runSearch(); }}>
               <div className="search-top">
                 <div className="trip-options">
@@ -418,7 +429,7 @@ export default function App() {
         )}
 
         {error && <div className="alert" role="alert">{error}</div>}
-        {tab === "radar" && result?.search?.warning && <div className="panel search-warning">{result.search.warning}</div>}
+        {tab === "radar" && result?.search?.warning && <div className="panel search-warning flight-only">{result.search.warning}</div>}
 
         <PriceAlerts airports={airports} liveAvailable={meta?.mode === "live"} hidden={tab !== "alerts"} onCountChange={setAlertCount} />
 
@@ -429,7 +440,7 @@ export default function App() {
         ) : (
           <>
             <div id="results" className="results-stack" aria-busy={loading}>
-              <div className="section-head results-heading">
+              <div className="section-head results-heading flight-only">
                 <div>
                   <p className="eyebrow">Your flights</p>
                   <h2>
@@ -446,7 +457,7 @@ export default function App() {
                 {loading && <span className="loading-label" role="status"><span className="status-dot" /> Scanning fares…</span>}
               </div>
 
-              {lowest && <LowestFareCard offer={lowest} airports={airports} travellers={travellers} />}
+              {lowest && travelMode === "flights" && <LowestFareCard offer={lowest} airports={airports} travellers={travellers} />}
 
                         {result?.pipeline && result.booking_answer && result.parsed?.intent === "cheapest" && (
             <section id="agent-booking-answer" className="panel p-4 text-sm">
@@ -493,7 +504,7 @@ export default function App() {
 
 
 
-              <section className="panel p-5 md:p-6" id="fare-results">
+              <section className="panel p-5 md:p-6 flight-only" id="fare-results">
                 <div className="section-head">
                   <div>
                     <h2>Compare fares</h2>
@@ -571,13 +582,13 @@ export default function App() {
               </section>
             </div>
 
-            <div className="section-head analytics-heading">
+            <div className="section-head analytics-heading flight-only">
               <div>
                 <p className="eyebrow">Behind the price</p>
                 <h2>Understand your fare</h2>
               </div>
             </div>
-                      <section className="summary-grid">
+                      <section className="summary-grid flight-only">
             <div className="kpi">
               <div className="text-xs muted">Lowest returned fare</div>
               <div className="text-xl">{pkr(result?.ranking?.cheapest?.price_pkr)}</div>
@@ -601,7 +612,7 @@ export default function App() {
           </section>
 
           {pick && (
-            <section className="panel p-5 md:p-6 grid lg:grid-cols-2 gap-5">
+            <section className="panel p-5 md:p-6 grid lg:grid-cols-2 gap-5 flight-only">
               <div>
                 <p className="text-xs tracking-[0.22em] uppercase text-[var(--emerald)]">Winning flight</p>
                 <h2 className="text-3xl mt-1">{pkr(pick.price_pkr)}</h2>
@@ -641,7 +652,7 @@ export default function App() {
             onHourlyRate={setHourlyRate}
           />
           <PakistanMap airports={airports} corridors={corridors} selectedRoute={selectedRoute} onSelectRoute={selectRoute} onSelectAirport={selectAirport} />
-          <div className="grid lg:grid-cols-2 gap-5">
+          <div className="grid lg:grid-cols-2 gap-5 flight-only">
             <AirlineSpread spread={result?.airline_spread} premium={result?.nonstop_premium} route={selectedRoute} />
             <DealRadar distribution={result?.distribution} pick={pick} band={result?.deal_band} />
           </div>
