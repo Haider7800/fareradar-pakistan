@@ -41,6 +41,12 @@ def _run_deterministic(runtime: AgentRuntime) -> None:
     origin = parsed.get("origin") or ""
     destination = parsed.get("destination") or ""
     days = int(parsed.get("days_to_departure") or 7)
+    departure_date = parsed.get("departure_date") or ""
+    if parsed.get("requested_date"):
+        # An explicit day must win over the saved booking-window number.
+        departure_date = parsed["requested_date"]
+        if days in (3, 7, 14, 28):
+            days = 1 if days != 1 else 2
     validate_pk_route_tool.invoke({"origin": origin, "destination": destination})
     check_api_budget_tool.invoke({"credits_needed": 0})
     search_domestic_fares_tool.invoke(
@@ -48,7 +54,7 @@ def _run_deterministic(runtime: AgentRuntime) -> None:
             "origin": origin,
             "destination": destination,
             "days_to_departure": days,
-            "departure_date": parsed.get("departure_date") or "",
+            "departure_date": departure_date,
         }
     )
     compute_pareto_and_best_value_tool.invoke(
@@ -300,7 +306,7 @@ def run_agent(
             llm_text = llm_text + "\n\n" + booking_answer["text"]
 
     settings = get_settings()
-    return {
+    response = {
         "query": runtime.query,
         "booking_answer": booking_answer,
         "parsed": parsed,
@@ -323,7 +329,30 @@ def run_agent(
         "weights": runtime.weights,
         "hourly_rate_pkr": hourly_rate_pkr,
         "intent": parsed.get("intent"),
+        "language": parsed.get("language") or "en",
         "fare_history": runtime.fare_history,
         "prediction": runtime.prediction,
         "model_evaluation": runtime.model_evaluation,
     }
+    return _with_roman_urdu(response)
+
+
+def _with_roman_urdu(response: dict) -> dict:
+    if (response.get("parsed") or {}).get("language") != "roman_urdu":
+        response["roman_urdu"] = None
+        return response
+    from app.agent.roman_urdu import roman_urdu_reply
+
+    reply = roman_urdu_reply(response)
+    response["roman_urdu"] = reply
+    response["language"] = "roman_urdu"
+    if reply and response.get("explanation"):
+        response["explanation"] = {
+            **response["explanation"],
+            "title_en": response["explanation"].get("title"),
+            "title": reply["title"],
+            "bullets": reply["bullets"] or response["explanation"].get("bullets") or [],
+        }
+    elif reply:
+        response["explanation"] = {"title": reply["title"], "bullets": reply["bullets"], "grounded": True, "pick": None}
+    return response

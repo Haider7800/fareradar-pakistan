@@ -130,7 +130,7 @@ export default function App() {
         setError(body.error.message);
         setResult((current) =>
           current
-            ? { ...current, error: body.error, trace: body.trace, credits_spent: body.credits_spent, parsed: body.parsed }
+            ? { ...current, error: body.error, trace: body.trace, credits_spent: body.credits_spent, parsed: body.parsed, explanation: body.explanation, language: body.language }
             : body,
         );
         return;
@@ -407,6 +407,9 @@ export default function App() {
               <button type="button" className="secondary-button" onClick={() => runAgent()} disabled={loading}>Run agent</button>
             </div>
             <div className="agent-examples">
+              <button type="button" className="roman-urdu-chip" disabled={loading} onClick={() => { const example = "Lahore se Karachi sab se sasta ticket"; setQuery(example); runAgent(example); }}>
+                Roman Urdu mein poochein
+              </button>
               {(meta?.examples ?? []).map((example) => (
                 <button key={example} type="button" disabled={loading} onClick={() => { setQuery(example); runAgent(example); }}>
                   {example}
@@ -431,7 +434,7 @@ export default function App() {
           </section>
         )}
 
-        {error && <div className="alert" role="alert">{error}</div>}
+        {error && <div className="alert" role="alert">{result?.language === "roman_urdu" && result?.explanation?.title ? result.explanation.title : error}</div>}
         {tab === "radar" && result?.search?.warning && <div className="panel search-warning flight-only">{result.search.warning}</div>}
 
         <PriceAlerts airports={airports} liveAvailable={meta?.mode === "live"} hidden={tab !== "alerts"} onCountChange={setAlertCount} />

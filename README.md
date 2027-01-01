@@ -34,6 +34,7 @@ Domestic travellers see different prices, durations, and stop patterns on the sa
 - **Predicts a fare** with a machine-learning model trained on the fare dataset, and shows how accurate the model is.
 - **Warns about fog and smog risk** on flight cards, from the Open-Meteo forecast.
 - **Marks Eid and 2027 holidays** and the travel-rush days before Eid, with sources.
+- **Understands Roman Urdu** questions, and answers in Roman Urdu, without an LLM.
 
 ## How the agent works
 
@@ -109,6 +110,27 @@ Ask the agent: "Is Eid coming, should I book now?"
 - GET /api/holidays
 
 ![Eid and holiday calendar](docs/eid-calendar.png)
+
+
+## Ask in Roman Urdu
+
+The agent understands Roman Urdu and mixed English questions without an LLM. Examples:
+
+- Lahore se Karachi sab se sasta ticket
+- kal Islamabad jana hai
+- train ka kiraya Lahore se Pindi
+- Lahore se Karachi 5000 se kam
+- agle hafte Lahore se Karachi sasta ticket
+
+City short forms: Pindi and Rawalpindi mean Rawalpindi, Isloo means Islamabad, Khi means Karachi, and Lhr or lhr means Lahore. The uppercase code LHR still means London Heathrow and is rejected as an international airport.
+
+Time words: aaj (today), kal (tomorrow), parson (the day after tomorrow), agle hafte (7 days ahead), is jummay (this Friday).
+
+Intent words: sasta or sab se sasta (cheapest), jaldi (fastest), train, bus, jahaz (flight), and "se kam" (under a price).
+
+If you write in Roman Urdu, the answer is in Roman Urdu. Saved flight dates are limited, so if the day you asked for is not in the snapshot, the answer says which saved date was used. Use the **Roman Urdu mein poochein** chip to try an example.
+
+![Roman Urdu agent answer](docs/roman-urdu.png)
 
 ## Bus and train options
 

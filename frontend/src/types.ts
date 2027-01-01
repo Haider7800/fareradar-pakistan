@@ -108,6 +108,7 @@ export type SearchResponse = {
   prediction?: any;
   model_evaluation?: any;
   intent?: string;
+  language?: string;
   mode: string;
   pipeline?: string;
   credits_spent: number;

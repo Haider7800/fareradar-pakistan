@@ -110,38 +110,48 @@ FOG_RE = re.compile(r"\b(fog|smog|foggy|dhund|kohra|visibility)\b", re.I)
 HOLIDAY_RE = re.compile(r"\b(eid|ramadan|ramazan|ashura|muharram|holiday|holidays|chutti|chuttiyan)\b", re.I)
 
 
+def date_from_iso(value: str):
+    from datetime import date
+    return date.fromisoformat(value)
+
+
 def parse_query(text: str) -> dict:
     raw = (text or "").strip()
-    airports = _find_airports(raw)
-    window_match = WINDOW_RE.search(raw)
-    under_match = UNDER_RE.search(raw)
+    from app.agent.roman_urdu import is_roman_urdu, normalize_roman_urdu, requested_date
+    from app.services.booking import today_pk
+
+    roman = is_roman_urdu(raw)
+    work = normalize_roman_urdu(raw) if roman else raw
+    airports = _find_airports(work)
+    window_match = WINDOW_RE.search(work)
+    under_match = UNDER_RE.search(work)
     days = int(window_match.group(1)) if window_match else 7
     max_price = int(under_match.group(1).replace(",", "")) if under_match else None
     intent = "best_value"
-    if HOLIDAY_RE.search(raw) and not ALERT_RE.search(raw):
+    if HOLIDAY_RE.search(work) and not ALERT_RE.search(work):
         intent = "holiday"
-    elif FOG_RE.search(raw):
+    elif FOG_RE.search(work):
         intent = "fog_risk"
-    elif GROUND_RE.search(raw) and not ALERT_RE.search(raw):
+    elif GROUND_RE.search(work) and not ALERT_RE.search(work):
         intent = "ground_travel"
-    elif ALERT_RE.search(raw) and re.search(
+    elif ALERT_RE.search(work) and re.search(
         r"\b(?:alert|alerts|price|prices|fare|fares|drop|drops|fall|falls|below|under|pkr|cheap|cheaper|notify)\b",
         raw, re.I,
     ):
         intent = "price_alert"
-    elif YEAR_RE.search(raw) and re.search(r"\b(fare|fares|price|prices|high|low|expensive|cheap)\b", raw, re.I):
+    elif YEAR_RE.search(work) and re.search(r"\b(fare|fares|price|prices|high|low|expensive|cheap)\b", raw, re.I):
         intent = "fare_history"
-    elif PREDICT_RE.search(raw):
+    elif PREDICT_RE.search(work):
         intent = "predict_fare"
-    elif MODEL_RE.search(raw) and not airports:
+    elif MODEL_RE.search(work) and not airports:
         intent = "model_results"
-    elif SPIKE_RE.search(raw):
+    elif SPIKE_RE.search(work):
         intent = "surge"
-    elif COMPARE_RE.search(raw) and len(airports) >= 3:
+    elif COMPARE_RE.search(work) and len(airports) >= 3:
         intent = "compare"
-    elif CHEAPEST_RE.search(raw):
+    elif CHEAPEST_RE.search(work):
         intent = "cheapest"
-    elif FASTEST_RE.search(raw):
+    elif FASTEST_RE.search(work):
         intent = "fastest"
 
     origin = airports[0] if airports else None
@@ -152,6 +162,16 @@ def parse_query(text: str) -> dict:
         origin = airports[0]
         destination = airports[1]
         compare_destination = airports[2]
+
+    if roman and not window_match and intent in {"cheapest", "best_value", "fastest"}:
+        from app.providers.snapshot import SNAPSHOT_WINDOWS
+        from app.services.booking import today_pk
+
+        today = today_pk().isoformat()
+        if days in SNAPSHOT_WINDOWS and SNAPSHOT_WINDOWS[days] < today:
+            future = sorted((day, window) for window, day in SNAPSHOT_WINDOWS.items() if day >= today)
+            if future:
+                days = future[0][1]
 
     if not window_match and intent == "cheapest":
         # Prefer an upcoming saved flight when the user did not name a booking window.
@@ -167,7 +187,7 @@ def parse_query(text: str) -> dict:
                 days = 7
 
     airline = None
-    lowered = raw.lower()
+    lowered = work.lower()
     for word, name in AIRLINE_WORDS:
         if re.search(rf"\b{re.escape(word)}\b", lowered):
             airline = name
@@ -189,19 +209,27 @@ def parse_query(text: str) -> dict:
         "destination": destination,
         "compare_destination": compare_destination,
         "days_to_departure": days,
-        "max_stops": 0 if NONSTOP_RE.search(raw) else None,
+        "max_stops": 0 if NONSTOP_RE.search(work) else None,
         "max_price_pkr": max_price,
         "missing_fields": missing,
         "airports_mentioned": airports,
         "airline": airline,
+        "language": "roman_urdu" if roman else "en",
     }
     if intent == "price_alert":
         result.update(_alert_fields(raw))
     if intent == "ground_travel":
-        bus, train = bool(BUS_RE.search(raw)), bool(TRAIN_RE.search(raw))
+        bus, train = bool(BUS_RE.search(work)), bool(TRAIN_RE.search(work))
         result["ground_mode"] = "bus" if bus and not train else "train" if train and not bus else "all"
-        result["ground_sort"] = "fastest" if FASTEST_RE.search(raw) else "cheapest"
+        result["ground_sort"] = "fastest" if FASTEST_RE.search(work) else "cheapest"
         for key in ("origin", "destination"):
             if result.get(key) == "ISB":
                 result[key] = "RWP"
+    if roman:
+        when = requested_date(raw, today_pk())
+        if when:
+            result["requested_date"] = when[0]
+            result["requested_date_label"] = when[1]
+            result["departure_date"] = when[0]
+            result["days_to_departure"] = (date_from_iso(when[0]) - today_pk()).days
     return result
