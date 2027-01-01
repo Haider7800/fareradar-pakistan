@@ -53,6 +53,13 @@ The agent is built with LangChain tools. Each question goes through tools, and e
 5. **Price alert question** (for example "tell me if KHI to LHE drops below 20000"):
    `price_alert_check`
 
+6. **Fog question** (for example "Will fog affect my Lahore flight on Jan 3?"):
+   `fog_risk`
+7. **Holiday question** (for example "Is Eid coming, should I book now?"):
+   `holiday_calendar`
+8. **Roman Urdu question** (for example "Lahore se Karachi sab se sasta ticket"):
+   the same tools as the matching English question. The answer is written in Roman Urdu.
+
 If `LLM_ENABLED=true` and a Gemini or OpenAI key is set, a LangChain `create_agent` LLM chooses and calls the same tools. Without an LLM key, the agent picks the tools from the question with simple rules. Both ways use the same tools and the same data.
 
 ### How price-drop alerts work
