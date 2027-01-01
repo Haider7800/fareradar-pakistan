@@ -79,7 +79,7 @@ The data is a dated snapshot in `data/ground_fares_snapshot.json`, collected on 
 Coverage is limited on purpose:
 
 - Trains: Pakistan Railways, with fares on most saved routes. Rawalpindi to Karachi, Rawalpindi–Peshawar, and the Quetta legs except Quetta to Peshawar have times but no confirmed fare.
-- Buses: Faisal Movers and Niazi Express have published fares on some routes. Daewoo Express is listed with terminals and rules, but its fares are blank because Daewoo shows fares only in a live search.
+- Buses: Faisal Movers and Niazi Express have published fares on some routes. Daewoo Express is listed only on the routes its source names (Lahore–Karachi, Lahore–Islamabad/Rawalpindi, Rawalpindi–Multan), with terminals and rules, but its fares are blank because Daewoo shows fares only in a live search.
 - Bus departure times were not published in the sources, so they are blank.
 - Skyways and Bilal Travels are not included.
 
