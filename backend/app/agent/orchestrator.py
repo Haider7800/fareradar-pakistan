@@ -16,7 +16,7 @@ from app.agent.tools import (
 )
 from app.core.config import get_settings
 from app.services.ranking import normalize_weights
-from app.agent.tools import lowest_fare_answer, price_alert_check_tool, compare_travel_modes_tool
+from app.agent.tools import lowest_fare_answer, price_alert_check_tool, compare_travel_modes_tool, fog_risk_tool
 
 SYSTEM_PROMPT = """You are FareRadar Pakistan, a domestic fare intelligence agent.
 Rules:
@@ -148,8 +148,26 @@ def _run_ground(runtime: AgentRuntime) -> None:
     )
 
 
+def _run_fog(runtime: AgentRuntime) -> None:
+    from app.services.booking import today_pk
+    from app.agent.tools import parse_fog_date
+
+    parsed = runtime.parsed
+    origin = parsed.get("origin") or ""
+    destination = parsed.get("destination") or ""
+    if not origin:
+        runtime.error = {"code": "BAD_INPUT", "message": "Name the departure city, for example: Will fog affect my Lahore flight on Jan 3?", "credits_spent": 0}
+        record_step("fog_risk", {}, runtime.error, status="rejected")
+        return
+    day = parse_fog_date(runtime.query, today_pk()) or ""
+    fog_risk_tool.invoke({"origin": origin, "destination": destination, "date": day})
+
+
 def _dispatch(runtime: AgentRuntime) -> None:
     intent = runtime.parsed.get("intent")
+    if intent == "fog_risk":
+        _run_fog(runtime)
+        return
     if intent == "ground_travel":
         _run_ground(runtime)
         return
@@ -266,7 +284,7 @@ def run_agent(
     booking_answer = lowest_fare_answer(runtime)
     if runtime.price_alert or parsed.get("intent") in {"fare_history", "model_results", "predict_fare", "price_alert"}:
         booking_answer = None
-    if parsed.get("intent") == "ground_travel":
+    if parsed.get("intent") in {"ground_travel", "fog_risk"}:
         booking_answer = None
     if booking_answer and runtime.explanation:
         bullets = list(runtime.explanation.get("bullets") or [])
@@ -287,6 +305,7 @@ def run_agent(
         "mode": runtime.price_alert["mode"] if runtime.price_alert else ("live" if (prefer_live and settings.live_fares_enabled) else "snapshot"),
         "price_alert": runtime.price_alert,
         "ground_travel": runtime.ground_travel,
+        "fog_risk": runtime.fog_risk,
         "llm_enabled": settings.llm_ready,
         "llm_narrative": llm_text,
         "trace": runtime.trace,

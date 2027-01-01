@@ -23,6 +23,7 @@ export type BookingInfo = {
 };
 
 export type Offer = {
+  fog_risk?: import("./FogRisk").FogRisk | null;
   booking?: BookingInfo;
   offer_id: string;
   origin: string;

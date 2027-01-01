@@ -352,3 +352,14 @@ input[type="range"] { accent-color: var(--lime); }
 }
 .calendar-day .day-track { display: block; width: 100%; }
 .calendar-day .day-track > span { display: block; }
+
+.fog-risk { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 10px 0 2px; }
+.fog-badge { display: inline-flex; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+.fog-low .fog-badge { background: rgba(204,255,77,.16); color: var(--lime); border: 1px solid rgba(204,255,77,.45); }
+.fog-medium .fog-badge { background: rgba(255,196,87,.14); color: #ffc457; border: 1px solid rgba(255,196,87,.5); }
+.fog-high .fog-badge { background: rgba(255,122,122,.14); color: #ff9b9b; border: 1px solid rgba(255,122,122,.55); }
+.fog-unknown .fog-badge { background: rgba(255,255,255,.06); color: #c5d0e2; border: 1px solid rgba(255,255,255,.16); }
+.fog-detail, .fog-note { color: #aebbd0; font-size: 12px; line-height: 1.45; }
+.fog-note a, .fog-alt a { color: var(--lime); }
+.fog-alt { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #e6edf8; margin-top: 2px; }
+.fog-alt strong { color: var(--lime); }

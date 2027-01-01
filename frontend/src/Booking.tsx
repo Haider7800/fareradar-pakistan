@@ -1,3 +1,4 @@
+import { FogBadge } from "./FogRisk";
 import { useState } from "react";
 import { pkr } from "./format";
 import type { Airport, BookingInfo, Offer } from "./types";
@@ -246,6 +247,7 @@ export function FareCard({ offer, isLowest, travellers }: { offer: Offer; isLowe
         <div><strong>{offer.arr_time || "—"}</strong><span>{offer.destination}</span></div>
       </div>
       {offer.layover_info && <p className="muted text-xs">Layover: {offer.layover_info}</p>}
+      <FogBadge risk={offer.fog_risk} />
       <div className="fare-card-bottom">
         <div>
           <div className="fare-card-price">{pkr(offer.price_pkr)}</div>

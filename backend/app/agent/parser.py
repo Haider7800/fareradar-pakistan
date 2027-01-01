@@ -104,6 +104,9 @@ BUS_RE = re.compile(r"\b(bus|buses|coach|coaches|daewoo|faisal movers|niazi)\b",
 TRAIN_RE = re.compile(r"\b(train|trains|railway|railways|rail|tezgam|green line|karakoram|khyber mail|awam|jaffar)\b", re.I)
 
 
+FOG_RE = re.compile(r"\b(fog|smog|foggy|dhund|kohra|visibility)\b", re.I)
+
+
 def parse_query(text: str) -> dict:
     raw = (text or "").strip()
     airports = _find_airports(raw)
@@ -112,7 +115,9 @@ def parse_query(text: str) -> dict:
     days = int(window_match.group(1)) if window_match else 7
     max_price = int(under_match.group(1).replace(",", "")) if under_match else None
     intent = "best_value"
-    if GROUND_RE.search(raw) and not ALERT_RE.search(raw):
+    if FOG_RE.search(raw):
+        intent = "fog_risk"
+    elif GROUND_RE.search(raw) and not ALERT_RE.search(raw):
         intent = "ground_travel"
     elif ALERT_RE.search(raw) and re.search(
         r"\b(?:alert|alerts|price|prices|fare|fares|drop|drops|fall|falls|below|under|pkr|cheap|cheaper|notify)\b",

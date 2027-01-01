@@ -577,6 +577,147 @@ def compare_travel_modes_tool(origin: str, destination: str, mode: str = "all", 
     return _dump(output)
 
 
+MONTHS = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3, "apr": 4, "april": 4,
+    "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7, "aug": 8, "august": 8,
+    "sep": 9, "sept": 9, "september": 9, "oct": 10, "october": 10, "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+
+
+def parse_fog_date(text: str, today):
+    from datetime import date, timedelta
+    import re
+    raw = text or ""
+    iso = re.search(r"\b(\d{4}-\d{2}-\d{2})\b", raw)
+    if iso:
+        return iso.group(1)
+    m = re.search(r"\b(\d{1,2})\s*(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b", raw, re.I)
+    if not m:
+        m2 = re.search(r"\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s*(\d{1,2})\b", raw, re.I)
+        if m2:
+            day, mon = int(m2.group(2)), MONTHS[m2.group(1).lower()]
+        else:
+            day = mon = None
+    else:
+        day, mon = int(m.group(1)), MONTHS[m.group(2).lower()]
+    if day and mon:
+        year = today.year
+        try:
+            found = date(year, mon, day)
+        except ValueError:
+            return None
+        if found < today:
+            found = date(year + 1, mon, day)
+        return found.isoformat()
+    low = raw.lower()
+    if re.search(r"\b(today|aaj)\b", low):
+        return today.isoformat()
+    if re.search(r"\b(tomorrow|kal)\b", low):
+        return (today + timedelta(days=1)).isoformat()
+    return None
+
+
+@tool
+def fog_risk_tool(origin: str, destination: str = "", date: str = "") -> str:
+    """Check the fog and smog weather-risk indicator for flights from a Pakistani airport on a date.
+
+    date is YYYY-MM-DD. destination is optional. This is a weather risk indicator, not a cancellation prediction.
+    """
+    from datetime import date as _date
+
+    from app.services.airports import RouteValidationError, validate_pk_route
+    from app.services.booking import today_pk
+    from app.services.data_store import load_fares
+    from app.services.fog_risk import annotate_offers, flight_risk
+
+    runtime = get_runtime()
+    origin = (origin or "").upper()
+    destination = (destination or "").upper()
+    inputs = {"origin": origin, "destination": destination, "date": date}
+    try:
+        if destination:
+            validate_pk_route(origin, destination)
+        else:
+            validate_pk_route(origin, "KHI" if origin != "KHI" else "LHE")
+        day = _date.fromisoformat(date) if date else None
+    except (RouteValidationError, ValueError) as exc:
+        message = exc.message if isinstance(exc, RouteValidationError) else "Use a real date."
+        error = {"code": "BAD_INPUT", "message": message, "credits_spent": 0}
+        runtime.error = error
+        record_step("fog_risk", inputs, error, status="rejected")
+        return _dump(error)
+
+    rows = [r for r in load_fares() if r["origin"] == origin and (not destination or r["destination"] == destination)]
+    if day:
+        rows = [r for r in rows if r["departure_date"] == day.isoformat()]
+    else:
+        today = today_pk().isoformat()
+        future = sorted({r["departure_date"] for r in rows if r["departure_date"] >= today})
+        if future:
+            rows = [r for r in rows if r["departure_date"] == future[0]]
+    offers = annotate_offers(rows[:12])
+    if not offers and day:
+        probe_dest = destination or ("KHI" if origin != "KHI" else "LHE")
+        risk = flight_risk(origin, probe_dest, day.isoformat(), "08:00")
+        offers = []
+    else:
+        risk = offers[0]["fog_risk"] if offers else None
+
+    city = origin
+    when = day.isoformat() if day else (offers[0]["departure_date"] if offers else "the next saved date")
+    levels = [o["fog_risk"].get("level") for o in offers if o["fog_risk"].get("status") == "ok"]
+    if offers:
+        worst = max(levels, key=lambda x: {"low": 0, "medium": 1, "high": 2}.get(x, -1)) if levels else None
+        status = offers[0]["fog_risk"]["status"] if not levels else "ok"
+        label = worst.capitalize() if worst else offers[0]["fog_risk"]["label"]
+    elif risk:
+        status, label, worst = risk["status"], risk["label"], risk.get("level")
+    else:
+        status, label, worst = "no_fares", "No saved flights", None
+
+    bullets = []
+    if status == "not_available_yet":
+        title = f"Forecast not available yet for {city} on {when}."
+    elif status == "unavailable":
+        title = f"Weather data is unavailable right now for {city} on {when}."
+    elif worst:
+        title = f"Fog and smog risk for flights from {city} on {when}: {label}."
+    else:
+        title = f"No fog risk result for {city} on {when}."
+    for o in offers[:6]:
+        fr = o["fog_risk"]
+        point = next((p for p in fr["points"] if p.get("status") == "ok"), None)
+        detail = "; ".join(point.get("reasons") or []) if point else fr.get("label")
+        bullets.append(
+            f"{o['airline']} {o['origin']} to {o['destination']} {o['departure_date']} {o.get('dep_time') or ''}: {fr['label']}. {detail}."
+        )
+        alt = fr.get("alternatives")
+        if alt:
+            for f in alt.get("later_flights") or []:
+                bullets.append(f"Safer later flight that day: {f['airline']} at {f['departure_time']}, risk {f['label']}, PKR {int(f['price_pkr']):,}.")
+            train = alt.get("train")
+            if train:
+                bullets.append(
+                    f"Train option: {train['name']}, {train['class']} PKR {int(train['fare_pkr']):,}"
+                    + (f", {train['duration_text']}" if train.get("duration_text") else "")
+                    + f". Book: {train['booking_url']}"
+                )
+    if not offers and risk:
+        point = next((p for p in risk["points"] if p.get("status") == "ok"), None)
+        if point:
+            bullets.append(f"{point['airport']} at {point['hour']:02d}:00: " + "; ".join(point.get("reasons") or []))
+    bullets.append("This is a weather risk indicator from Open-Meteo, not a cancellation prediction.")
+    runtime.error = None
+    runtime.fog_risk = {"status": status, "label": label, "date": when, "origin": origin, "offers": [
+        {"airline": o["airline"], "origin": o["origin"], "destination": o["destination"], "departure_date": o["departure_date"], "dep_time": o.get("dep_time"), "fog_risk": o["fog_risk"]}
+        for o in offers
+    ]}
+    runtime.explanation = {"title": title, "bullets": bullets, "grounded": True, "pick": None}
+    record_step("fog_risk", inputs, {"title": title, "status": status, "flights": len(offers)})
+    return _dump({"title": title, "status": status, "label": label})
+
+
 TOOLS = [
     validate_pk_route_tool,
     check_api_budget_tool,
@@ -590,4 +731,5 @@ TOOLS = [
     cheapest_ticket_booking_tool,
     price_alert_check_tool,
     compare_travel_modes_tool,
+    fog_risk_tool,
 ]

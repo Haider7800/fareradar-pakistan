@@ -109,3 +109,12 @@ The train and bus figures were read from Pakistan Era (pakera.pk) guides. Those 
 Booking links go to the operators: Pakistan Railways e-ticketing https://www.pakrailways.gov.pk/ (Rabta app), Faisal Movers https://faisalmovers.com/booking/, Daewoo Express https://daewoo.com.pk/, Niazi Express https://niaziexpress.com.pk/.
 
 Not used: third-party directory pages such as daewooexpress.pk that publish Daewoo fares. Pakistan Era notes that those pages are not Daewoo's own site, and Daewoo shows fares only in a live search. Daewoo fares are therefore left blank. Skyways and Bilal Travels are not included because no published fare was confirmed.
+
+
+## Fog and smog forecast — Open-Meteo
+
+- Weather forecast: https://api.open-meteo.com/v1/forecast (hourly visibility, weather code, relative humidity).
+- Air quality forecast: https://air-quality-api.open-meteo.com/v1/air-quality (hourly PM2.5).
+- Source: Open-Meteo, https://open-meteo.com/
+- License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Attribution: Open-Meteo.com.
+- FareRadar uses these forecasts only as a weather risk indicator.

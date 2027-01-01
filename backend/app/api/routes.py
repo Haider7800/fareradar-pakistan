@@ -27,6 +27,7 @@ from app.services.booking import BookingError, lookup_booking
 from app.services.alerts import AlertCheckRequest, check_alerts
 from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
 from app.services.ground import GroundRouteError, compare_modes, ground_coverage, search_ground
+from app.services.fog_risk import THRESHOLDS, annotate_offers, flight_risk
 
 router = APIRouter(prefix="/api")
 
@@ -161,11 +162,16 @@ def create_search(payload: SearchRequest):
         max_price_pkr=payload.max_price_pkr,
     )
     search = result.get("search") or {}
-    offers = search.get("offers") or []
+    offers = annotate_offers(search.get("offers") or [])
+    if search:
+        search["offers"] = offers
     _log_search(origin, destination, result["mode"], len(offers), result.get("credits_spent") or 0)
     dist = price_distribution(offers)
     ranking = result.get("ranking") or {}
     pick = ranking.get("pick")
+    if ranking.get("ranked"):
+        fog_by_id = {o.get("offer_id"): o.get("fog_risk") for o in offers}
+        ranking["ranked"] = [{**o, "fog_risk": fog_by_id.get(o.get("offer_id"))} for o in ranking["ranked"]]
     return {
         **result,
         "distribution": dist,
@@ -340,3 +346,38 @@ def ground_compare(
         return compare_modes(origin, destination)
     except GroundRouteError as exc:
         raise HTTPException(status_code=422, detail={"code": "BAD_ROUTE", "message": exc.message, "credits_spent": 0})
+
+
+@router.get("/weather/fog-risk")
+def fog_risk(
+    origin: str = Query(min_length=3, max_length=3),
+    destination: str = Query(min_length=3, max_length=3),
+    date: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    dep_time: str = Query(default="", max_length=5),
+    arr_time: str = Query(default="", max_length=5),
+):
+    """Fog and smog weather-risk indicator for one flight. Not a cancellation prediction."""
+    try:
+        validate_pk_route(origin.upper(), destination.upper())
+        from datetime import date as _date
+        _date.fromisoformat(date)
+    except RouteValidationError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": exc.message, "credits_spent": 0})
+    except ValueError:
+        raise HTTPException(status_code=422, detail={"code": "BAD_INPUT", "message": "Use a real date in YYYY-MM-DD format."})
+    return {**flight_risk(origin, destination, date, dep_time or None, arr_time or None), "thresholds": THRESHOLDS}
+
+
+@router.get("/weather/fog-risk/route")
+def fog_risk_route(origin: str = Query(min_length=3, max_length=3), destination: str = Query(min_length=3, max_length=3), date: str | None = None):
+    """Fog and smog risk for each saved flight on a route and date."""
+    from app.services.data_store import load_fares
+    try:
+        validate_pk_route(origin.upper(), destination.upper())
+    except RouteValidationError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": exc.message, "credits_spent": 0})
+    rows = [r for r in load_fares() if r["origin"] == origin.upper() and r["destination"] == destination.upper()]
+    if date:
+        rows = [r for r in rows if r["departure_date"] == date]
+    offers = annotate_offers(rows)
+    return {"origin": origin.upper(), "destination": destination.upper(), "date": date, "count": len(offers), "offers": offers, "thresholds": THRESHOLDS}

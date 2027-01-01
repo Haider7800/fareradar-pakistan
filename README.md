@@ -61,6 +61,26 @@ If `LLM_ENABLED=true` and a Gemini or OpenAI key is set, a LangChain `create_age
 
 ![Price-drop alerts on FareRadar](docs/price-alerts.png)
 
+## Fog and smog flight-risk warning
+
+Flight cards show a **Low / Medium / High** fog and smog risk badge for the departure hour, using the free Open-Meteo forecast (visibility, fog weather codes 45 and 48, humidity) and the Open-Meteo air-quality forecast (PM2.5). The worse of the departure airport and the arrival airport is used.
+
+This is a weather risk indicator, not a cancellation or delay prediction.
+
+Thresholds, checked in this order:
+
+- **High:** visibility below 1,000 m, or weather code 45 or 48 (fog), or PM2.5 of 150 µg/m³ or more.
+- **Medium:** visibility below 3,000 m, or PM2.5 of 75 µg/m³ or more.
+- **Low:** none of the above.
+
+The weather forecast covers about 16 days. A later date shows **Forecast not available yet**. The PM2.5 forecast covers about 7 days; after that, the badge uses visibility and fog codes only. If Open-Meteo fails, the card says the weather data is unavailable. Responses are cached for 30 minutes.
+
+When the risk is High, the card suggests a later flight the same day with a lower risk, and the cheapest saved train for that route with its fare, when those exist.
+
+Ask the agent: "Will fog affect my Lahore flight on Jan 3?"
+
+- `GET /api/weather/fog-risk?origin=LHE&destination=KHI&date=2027-01-03&dep_time=07:00`
+
 ## Bus and train options
 
 FareRadar now has a mode switch: **Flights / Bus / Train / Compare all**.
