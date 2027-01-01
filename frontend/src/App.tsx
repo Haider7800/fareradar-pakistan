@@ -13,6 +13,7 @@ import { FareCalendar, HistoryPreview, SNAPSHOT_DATES, shortDate } from "./HomeS
 import PriceAlerts, { AgentAlertAnswer, SAVE_AGENT_ALERT } from "./PriceAlerts";
 import GroundTravel, { ModeSwitch } from "./GroundTravel";
 import HolidayCalendar from "./HolidayCalendar";
+import FairPrice from "./FairPrice";
 import type { TravelMode } from "./GroundTravel";
 import type { AlertResult } from "./PriceAlerts";
 import type { Airport, CorridorKpi, Meta, Offer, SearchResponse, SurgeCurve } from "./types";
@@ -464,6 +465,7 @@ export default function App() {
               </div>
 
               {lowest && travelMode === "flights" && <LowestFareCard offer={lowest} airports={airports} travellers={travellers} />}
+              {travelMode === "flights" && <FairPrice offer={lowest ?? null} airports={airports} />}
 
                         {result?.pipeline && result.booking_answer && result.parsed?.intent === "cheapest" && (
             <section id="agent-booking-answer" className="panel p-4 text-sm">

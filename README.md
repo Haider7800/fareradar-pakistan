@@ -35,6 +35,7 @@ Domestic travellers see different prices, durations, and stop patterns on the sa
 - **Warns about fog and smog risk** on flight cards, from the Open-Meteo forecast.
 - **Marks Eid and 2027 holidays** and the travel-rush days before Eid, with sources.
 - **Understands Roman Urdu** questions, and answers in Roman Urdu, without an LLM.
+- **Gives a fair price verdict** and a shareable 1080x1080 card, using the trained model.
 
 ## How the agent works
 
@@ -131,6 +132,25 @@ Intent words: sasta or sab se sasta (cheapest), jaldi (fastest), train, bus, jah
 If you write in Roman Urdu, the answer is in Roman Urdu. Saved flight dates are limited, so if the day you asked for is not in the snapshot, the answer says which saved date was used. Use the **Roman Urdu mein poochein** chip to try an example.
 
 ![Roman Urdu agent answer](docs/roman-urdu.png)
+
+
+## Fair price verdict
+
+After a search, the lowest fare is compared with the trained model's prediction, which is used as the **fair price**. You can also use **Check my fare**: choose the route, airline, date and price paid.
+
+- **Good deal:** the price paid is more than PKR 4,775 below the fair price.
+- **Fair:** the price paid is within PKR 4,775 of the fair price.
+- **Overpriced:** the price paid is more than PKR 4,775 above the fair price.
+
+PKR 4,775 is the model's held-out mean absolute error (MAE 4,774.9). The verdict is a model estimate, not a live quote.
+
+The page draws a 1080x1080 PNG card with FareRadar branding, the route, the price paid, the fair price, the verdict and the site URL. You can download it, share the image where the browser supports file sharing, or share the verdict text and site link on WhatsApp.
+
+- POST /api/fair-price with origin, destination, airline, departure_date and price_paid.
+
+![Fair price verdict](docs/fair-price-card.png)
+
+![Fair price share card](docs/fair-price-card-sample.png)
 
 ## Bus and train options
 

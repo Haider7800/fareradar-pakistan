@@ -1,3 +1,4 @@
+from datetime import date
 from fastapi import APIRouter, HTTPException, Query
 
 from app.agent.orchestrator import run_agent
@@ -28,6 +29,7 @@ from app.services.alerts import AlertCheckRequest, check_alerts
 from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
 from app.services.ground import GroundRouteError, compare_modes, ground_coverage, search_ground
 from app.services.holidays import holiday_calendar
+from app.services.fair_price import fair_price_verdict
 from app.services.fog_risk import THRESHOLDS, annotate_offers, flight_risk
 
 router = APIRouter(prefix="/api")
@@ -388,3 +390,44 @@ def fog_risk_route(origin: str = Query(min_length=3, max_length=3), destination:
 def holidays():
     """2027 Pakistan holidays and expected Eid dates, with sources."""
     return holiday_calendar()
+
+
+@router.post("/fair-price")
+def fair_price(payload: dict):
+    """Compare a paid fare with the trained model's fair-price estimate."""
+    origin = str(payload.get("origin") or "").upper()
+    destination = str(payload.get("destination") or "").upper()
+    route = str(payload.get("route") or f"{origin}-{destination}").upper()
+    o, _, d = route.partition("-")
+    try:
+        validate_pk_route(o, d)
+    except RouteValidationError as exc:
+        raise HTTPException(status_code=422, detail={"code": exc.code, "message": exc.message, "credits_spent": 0})
+    departure_date = str(payload.get("departure_date") or payload.get("date") or "")
+    try:
+        date.fromisoformat(departure_date)
+    except ValueError:
+        raise HTTPException(status_code=422, detail={"code": "BAD_INPUT", "message": "departure_date must be YYYY-MM-DD."})
+    try:
+        price = float(payload.get("price_paid") if payload.get("price_paid") is not None else payload.get("price_paid_pkr"))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail={"code": "BAD_INPUT", "message": "price_paid must be a number."})
+    if price <= 0 or price > 1000000:
+        raise HTTPException(status_code=422, detail={"code": "BAD_INPUT", "message": "price_paid must be between 1 and 1,000,000 PKR."})
+    airline = str(payload.get("airline") or "").strip()
+    if not airline:
+        raise HTTPException(status_code=422, detail={"code": "BAD_INPUT", "message": "airline is required."})
+    stops = int(payload.get("stops") or 0)
+    duration = payload.get("duration_minutes")
+    dep_hour = payload.get("dep_hour")
+    if dep_hour is None and payload.get("dep_time"):
+        try:
+            dep_hour = int(str(payload["dep_time"]).split(":")[0])
+        except ValueError:
+            dep_hour = 12.0
+    return fair_price_verdict(
+        o, d, airline, departure_date, price,
+        stops=stops,
+        duration_minutes=float(duration) if duration is not None else None,
+        dep_hour=float(dep_hour) if dep_hour is not None else 12.0,
+    )

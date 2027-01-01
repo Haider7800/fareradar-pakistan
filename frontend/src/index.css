@@ -379,3 +379,18 @@ input[type="range"] { accent-color: var(--lime); }
 @media (max-width: 860px) { .holiday-list { grid-template-columns: 1fr; } }
 
 .roman-urdu-chip { border-color: rgba(204,255,77,.7) !important; color: var(--lime) !important; }
+
+.fair-price { margin-top: 18px; padding: 18px; }
+.fair-price h2 { margin: 4px 0 8px; }
+.fair-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.fair-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #c5d0e4; }
+.fair-form select, .fair-form input { background: #0b1b36; color: #f4f7fb; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 8px 10px; }
+.fair-result { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.fair-verdict { font-size: 22px; font-weight: 700; }
+.fair-verdict.is-good_deal { color: var(--lime); }
+.fair-verdict.is-fair { color: #f0c36a; }
+.fair-verdict.is-overpriced { color: #ff8d8d; }
+.fair-canvas { width: min(100%, 420px); height: auto; border-radius: 16px; border: 1px solid rgba(255,255,255,.12); }
+.fair-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fair-actions a { text-decoration: none; display: inline-flex; align-items: center; }
+@media (max-width: 860px) { .fair-form { grid-template-columns: 1fr; } }
