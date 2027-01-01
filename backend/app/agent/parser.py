@@ -107,6 +107,9 @@ TRAIN_RE = re.compile(r"\b(train|trains|railway|railways|rail|tezgam|green line|
 FOG_RE = re.compile(r"\b(fog|smog|foggy|dhund|kohra|visibility)\b", re.I)
 
 
+HOLIDAY_RE = re.compile(r"\b(eid|ramadan|ramazan|ashura|muharram|holiday|holidays|chutti|chuttiyan)\b", re.I)
+
+
 def parse_query(text: str) -> dict:
     raw = (text or "").strip()
     airports = _find_airports(raw)
@@ -115,7 +118,9 @@ def parse_query(text: str) -> dict:
     days = int(window_match.group(1)) if window_match else 7
     max_price = int(under_match.group(1).replace(",", "")) if under_match else None
     intent = "best_value"
-    if FOG_RE.search(raw):
+    if HOLIDAY_RE.search(raw) and not ALERT_RE.search(raw):
+        intent = "holiday"
+    elif FOG_RE.search(raw):
         intent = "fog_risk"
     elif GROUND_RE.search(raw) and not ALERT_RE.search(raw):
         intent = "ground_travel"
@@ -169,7 +174,7 @@ def parse_query(text: str) -> dict:
             break
 
     missing = []
-    if intent in {"fare_history", "model_results"}:
+    if intent in {"fare_history", "model_results", "holiday"}:
         missing = []
     else:
         if not origin:

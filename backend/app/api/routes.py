@@ -27,6 +27,7 @@ from app.services.booking import BookingError, lookup_booking
 from app.services.alerts import AlertCheckRequest, check_alerts
 from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
 from app.services.ground import GroundRouteError, compare_modes, ground_coverage, search_ground
+from app.services.holidays import holiday_calendar
 from app.services.fog_risk import THRESHOLDS, annotate_offers, flight_risk
 
 router = APIRouter(prefix="/api")
@@ -381,3 +382,9 @@ def fog_risk_route(origin: str = Query(min_length=3, max_length=3), destination:
         rows = [r for r in rows if r["departure_date"] == date]
     offers = annotate_offers(rows)
     return {"origin": origin.upper(), "destination": destination.upper(), "date": date, "count": len(offers), "offers": offers, "thresholds": THRESHOLDS}
+
+
+@router.get("/holidays")
+def holidays():
+    """2027 Pakistan holidays and expected Eid dates, with sources."""
+    return holiday_calendar()

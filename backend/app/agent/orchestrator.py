@@ -16,7 +16,7 @@ from app.agent.tools import (
 )
 from app.core.config import get_settings
 from app.services.ranking import normalize_weights
-from app.agent.tools import lowest_fare_answer, price_alert_check_tool, compare_travel_modes_tool, fog_risk_tool
+from app.agent.tools import lowest_fare_answer, price_alert_check_tool, compare_travel_modes_tool, fog_risk_tool, holiday_calendar_tool
 
 SYSTEM_PROMPT = """You are FareRadar Pakistan, a domestic fare intelligence agent.
 Rules:
@@ -165,6 +165,9 @@ def _run_fog(runtime: AgentRuntime) -> None:
 
 def _dispatch(runtime: AgentRuntime) -> None:
     intent = runtime.parsed.get("intent")
+    if intent == "holiday":
+        holiday_calendar_tool.invoke({})
+        return
     if intent == "fog_risk":
         _run_fog(runtime)
         return
@@ -284,7 +287,7 @@ def run_agent(
     booking_answer = lowest_fare_answer(runtime)
     if runtime.price_alert or parsed.get("intent") in {"fare_history", "model_results", "predict_fare", "price_alert"}:
         booking_answer = None
-    if parsed.get("intent") in {"ground_travel", "fog_risk"}:
+    if parsed.get("intent") in {"ground_travel", "fog_risk", "holiday"}:
         booking_answer = None
     if booking_answer and runtime.explanation:
         bullets = list(runtime.explanation.get("bullets") or [])
@@ -306,6 +309,7 @@ def run_agent(
         "price_alert": runtime.price_alert,
         "ground_travel": runtime.ground_travel,
         "fog_risk": runtime.fog_risk,
+        "holidays": runtime.holidays,
         "llm_enabled": settings.llm_ready,
         "llm_narrative": llm_text,
         "trace": runtime.trace,

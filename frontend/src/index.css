@@ -363,3 +363,17 @@ input[type="range"] { accent-color: var(--lime); }
 .fog-note a, .fog-alt a { color: var(--lime); }
 .fog-alt { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #e6edf8; margin-top: 2px; }
 .fog-alt strong { color: var(--lime); }
+
+.holiday-calendar { margin-top: 18px; padding: 18px; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: rgba(8,20,42,.55); }
+.holiday-calendar h2 { margin: 4px 0 0; font-size: 24px; }
+.holiday-lead { margin: 12px 0; color: #e6edf8; line-height: 1.5; }
+.holiday-lead strong { color: var(--lime); }
+.holiday-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.holiday-item { display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: #0b1b36; }
+.holiday-item.is-eid { border-color: rgba(204,255,77,.55); }
+.holiday-item strong { color: #f4f7fb; }
+.holiday-item span { color: #d5deee; font-size: 13px; }
+.holiday-item small { color: #f0c36a; font-size: 12px; }
+.holiday-item em { color: var(--lime); font-size: 12px; font-style: normal; }
+.holiday-calendar a { color: var(--lime); }
+@media (max-width: 860px) { .holiday-list { grid-template-columns: 1fr; } }

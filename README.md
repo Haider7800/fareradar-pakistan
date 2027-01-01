@@ -32,6 +32,8 @@ Domestic travellers see different prices, durations, and stop patterns on the sa
 - Optionally uses Gemini or OpenAI through LangChain when `LLM_ENABLED=true` and a model key is set. If the model is unavailable, the same tools still run deterministically.
 - Answers **"which year were fares highest and lowest?"** from official PBS air-fare data, with a chart.
 - **Predicts a fare** with a machine-learning model trained on the fare dataset, and shows how accurate the model is.
+- **Warns about fog and smog risk** on flight cards, from the Open-Meteo forecast.
+- **Marks Eid and 2027 holidays** and the travel-rush days before Eid, with sources.
 
 ## How the agent works
 
@@ -80,6 +82,33 @@ When the risk is High, the card suggests a later flight the same day with a lowe
 Ask the agent: "Will fog affect my Lahore flight on Jan 3?"
 
 - `GET /api/weather/fog-risk?origin=LHE&destination=KHI&date=2027-01-03&dep_time=07:00`
+
+
+## Eid and holiday calendar
+
+The fare radar page shows a **2027 holiday calendar** under the search results. It marks:
+
+- Start of Ramadan, expected 8 or 9 February 2027
+- Eid al-Fitr, expected 10 or 11 March 2027
+- Pakistan Day, 23 March 2027
+- Labour Day, 1 May 2027
+- Eid al-Adha, expected 17 or 18 May 2027
+- Muharram / Ashura, expected 15 or 16 June 2027
+- Independence Day, 14 August 2027
+- Iqbal Day, 9 November 2027
+- Quaid-e-Azam Day / Christmas, 25 December 2027
+
+Islamic dates are marked **expected, subject to moon sighting**. The 2027 government holiday circular was not issued when these dates were collected on 1 January 2027. Fixed dates repeat every year.
+
+The 5 days before each Eid are marked **Travel rush**, with the tip: "Book early: travel demand usually rises before Eid."
+
+The PBS monthly series is the national average economy air fare per km, not a ticket price. Comparing the months that contained Eid with that year's average does **not** show a clear Eid surge: in the available Eid al-Fitr months the fare per km was lower than the yearly average in 2 of 3 months, and in the available Eid al-Adha months it was higher in 3 of 5 months. Several months are missing. This does not prove or disprove higher ticket prices before Eid.
+
+Ask the agent: "Is Eid coming, should I book now?"
+
+- GET /api/holidays
+
+![Eid and holiday calendar](docs/eid-calendar.png)
 
 ## Bus and train options
 

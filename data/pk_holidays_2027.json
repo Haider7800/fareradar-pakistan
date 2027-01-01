@@ -1,0 +1,105 @@
+{
+ "year": 2027,
+ "note": "The 2027 government holiday circular was not issued when this file was collected on 2027-01-01. Fixed dates repeat every year. Islamic dates are expected and subject to moon sighting.",
+ "sources": [
+  {
+   "name": "Pakistan Era, Public Holidays in Pakistan 2027: Expected Full List",
+   "url": "https://pakera.pk/public-holidays-2027-pakistan-expected-list/"
+  },
+  {
+   "name": "Pakistan Era, Ramadan 2027 in Pakistan",
+   "url": "https://pakera.pk/ramadan-2027-dates-deadlines-pakistan/"
+  },
+  {
+   "name": "Public Holiday Calendar, Pakistan 2027",
+   "url": "https://www.publicholidaycalendar.com/public-holidays-in-pakistan-for-2027/"
+  }
+ ],
+ "holidays": [
+  {
+   "id": "ramadan",
+   "name": "Start of Ramadan",
+   "date": "2027-02-08",
+   "alternate_date": "2027-02-09",
+   "status": "expected, subject to moon sighting",
+   "source_url": "https://pakera.pk/ramadan-2027-dates-deadlines-pakistan/",
+   "rush_days_before": 0,
+   "tip": "Ramadan changes travel times for many families, especially around iftar. Check flight times before you book."
+  },
+  {
+   "id": "eid_fitr",
+   "name": "Eid al-Fitr",
+   "date": "2027-03-10",
+   "alternate_date": "2027-03-11",
+   "status": "expected, subject to moon sighting",
+   "source_url": "https://pakera.pk/public-holidays-2027-pakistan-expected-list/",
+   "rush_days_before": 5,
+   "tip": "Book early: travel demand usually rises before Eid."
+  },
+  {
+   "id": "pakistan_day",
+   "name": "Pakistan Day",
+   "date": "2027-03-23",
+   "status": "fixed date, 2027 list not notified yet",
+   "source_url": "https://pakera.pk/public-holidays-2027-pakistan-expected-list/",
+   "rush_days_before": 0,
+   "tip": ""
+  },
+  {
+   "id": "labour_day",
+   "name": "Labour Day",
+   "date": "2027-05-01",
+   "status": "fixed date, 2027 list not notified yet",
+   "source_url": "https://pakera.pk/public-holidays-2027-pakistan-expected-list/",
+   "rush_days_before": 0,
+   "tip": ""
+  },
+  {
+   "id": "eid_adha",
+   "name": "Eid al-Adha",
+   "date": "2027-05-17",
+   "alternate_date": "2027-05-18",
+   "status": "expected, subject to moon sighting",
+   "source_url": "https://pakera.pk/public-holidays-2027-pakistan-expected-list/",
+   "rush_days_before": 5,
+   "tip": "Book early: travel demand usually rises before Eid."
+  },
+  {
+   "id": "ashura",
+   "name": "Muharram / Ashura",
+   "date": "2027-06-15",
+   "alternate_date": "2027-06-16",
+   "status": "expected, subject to moon sighting",
+   "source_url": "https://pakera.pk/public-holidays-2027-pakistan-expected-list/",
+   "rush_days_before": 0,
+   "tip": ""
+  },
+  {
+   "id": "independence",
+   "name": "Independence Day",
+   "date": "2027-08-14",
+   "status": "fixed date, 2027 list not notified yet",
+   "source_url": "https://pakera.pk/public-holidays-2027-pakistan-expected-list/",
+   "rush_days_before": 0,
+   "tip": ""
+  },
+  {
+   "id": "iqbal",
+   "name": "Iqbal Day",
+   "date": "2027-11-09",
+   "status": "fixed date, 2027 list not notified yet",
+   "source_url": "https://pakera.pk/public-holidays-2027-pakistan-expected-list/",
+   "rush_days_before": 0,
+   "tip": ""
+  },
+  {
+   "id": "quaid",
+   "name": "Quaid-e-Azam Day / Christmas",
+   "date": "2027-12-25",
+   "status": "fixed date, 2027 list not notified yet",
+   "source_url": "https://pakera.pk/public-holidays-2027-pakistan-expected-list/",
+   "rush_days_before": 0,
+   "tip": ""
+  }
+ ]
+}

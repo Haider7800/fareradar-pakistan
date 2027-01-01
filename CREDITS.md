@@ -118,3 +118,13 @@ Not used: third-party directory pages such as daewooexpress.pk that publish Daew
 - Source: Open-Meteo, https://open-meteo.com/
 - License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Attribution: Open-Meteo.com.
 - FareRadar uses these forecasts only as a weather risk indicator.
+
+
+## Holiday dates
+
+- Pakistan Era, Public Holidays in Pakistan 2027: Expected Full List — https://pakera.pk/public-holidays-2027-pakistan-expected-list/
+- Pakistan Era, Ramadan 2027 in Pakistan — https://pakera.pk/ramadan-2027-dates-deadlines-pakistan/
+- Public Holiday Calendar, Pakistan 2027 — https://www.publicholidaycalendar.com/public-holidays-in-pakistan-for-2027/
+- Historical Eid dates used for the PBS comparison: Pakistan Calendar, Eid ul Fitr https://pakistancalendar.com/holidays/eid-ul-fitr and Eid ul Adha https://pakistancalendar.com/holidays/eid-ul-adha
+- The 2027 government holiday circular was not issued on 1 January 2027. Islamic dates are expected and subject to moon sighting.
+- The PBS fare-per-km series used in the comparison is credited above under air fare history.

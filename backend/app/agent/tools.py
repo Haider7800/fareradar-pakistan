@@ -718,6 +718,37 @@ def fog_risk_tool(origin: str, destination: str = "", date: str = "") -> str:
     return _dump({"title": title, "status": status, "label": label})
 
 
+@tool
+def holiday_calendar_tool() -> str:
+    """Answer whether Eid or another Pakistani holiday is coming, with cited expected dates.
+
+    Also reports what the PBS monthly fare-per-km history shows for Eid months.
+    """
+    from app.services.holidays import holiday_calendar
+
+    runtime = get_runtime()
+    data = holiday_calendar()
+    eid = data.get("next_eid")
+    bullets = []
+    if eid:
+        alt = f", or {eid['alternate_date']}" if eid.get("alternate_date") else ""
+        title = f"Next Eid: {eid['name']} on {eid['date']}{alt} ({eid['status']}), {eid['days_away']} days away."
+        if eid.get("travel_rush_from"):
+            bullets.append(f"Travel rush window: {eid['travel_rush_from']} to {eid['travel_rush_to']}. {eid['tip']}")
+    else:
+        title = "No upcoming Eid date is saved for 2027."
+    nxt = data.get("next_holiday")
+    if nxt and (not eid or nxt["id"] != eid["id"]):
+        bullets.append(f"Next saved holiday: {nxt['name']} on {nxt['date']} ({nxt['status']}).")
+    bullets.append(data["pbs_comparison"]["conclusion"])
+    bullets.append("Sources: " + "; ".join(s["url"] for s in data["sources"]))
+    runtime.error = None
+    runtime.holidays = data
+    runtime.explanation = {"title": title, "bullets": bullets, "grounded": True, "pick": None}
+    record_step("holiday_calendar", {}, {"title": title})
+    return _dump({"title": title, "next_eid": eid})
+
+
 TOOLS = [
     validate_pk_route_tool,
     check_api_budget_tool,
@@ -732,4 +763,5 @@ TOOLS = [
     price_alert_check_tool,
     compare_travel_modes_tool,
     fog_risk_tool,
+    holiday_calendar_tool,
 ]

@@ -12,6 +12,7 @@ import { BuyTicket, LowestFareCard, FareCard, PlaneIcon, cheapestOffer, initialB
 import { FareCalendar, HistoryPreview, SNAPSHOT_DATES, shortDate } from "./HomeSections";
 import PriceAlerts, { AgentAlertAnswer, SAVE_AGENT_ALERT } from "./PriceAlerts";
 import GroundTravel, { ModeSwitch } from "./GroundTravel";
+import HolidayCalendar from "./HolidayCalendar";
 import type { TravelMode } from "./GroundTravel";
 import type { AlertResult } from "./PriceAlerts";
 import type { Airport, CorridorKpi, Meta, Offer, SearchResponse, SurgeCurve } from "./types";
@@ -383,6 +384,8 @@ export default function App() {
             {travellers > 1 && <p className="calendar-note traveller-note">Totals multiply the per-traveller fare. Choose {travellers} travellers on the booking site to confirm availability and the final price.</p>}
           </section>
         )}
+
+        {tab === "radar" && travelMode === "flights" && <HolidayCalendar />}
 
         {tab === "radar" && (
           <section className="panel agent-panel" id="agent">

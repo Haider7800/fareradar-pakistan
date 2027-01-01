@@ -27,6 +27,7 @@ class AgentRuntime:
     price_alert: dict | None = None
     ground_travel: dict | None = None
     fog_risk: dict | None = None
+    holidays: dict | None = None
 
 
 _runtime: ContextVar[AgentRuntime | None] = ContextVar("fareradar_runtime", default=None)
