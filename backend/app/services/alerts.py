@@ -15,6 +15,7 @@ from app.services.airports import RouteValidationError, resolve_airport_token, v
 from app.services.booking import today_pk, with_booking
 from app.services.budget import BudgetExceeded, reserve_credits
 from app.services.data_store import AIRLINE_DISPLAY
+from app.services.alert_suggestions import suggest_ground
 from app.services.ranking import cheapest
 
 MAX_ALERTS = 10
@@ -210,6 +211,8 @@ def check_alerts(alerts: list[PriceAlert], live: bool | None = None) -> dict:
             "dates_checked": checked,
             "offers_checked": len(offers),
             "credits_spent": checker.credits - before,
+            "cheaper_alternatives": None,
+            "notification_text": None,
             "source_label": (
                 "SerpApi Google Flights live search"
                 if live
@@ -249,6 +252,17 @@ def check_alerts(alerts: list[PriceAlert], live: bool | None = None) -> dict:
                     status="watching",
                     message=f"Watching: cheapest is {money(price)}, {money(price - target)} above your target",
                 )
+        if result["status"] == "watching" and result["cheapest"] and result["cheapest"]["price_pkr"] > alert.target_price_pkr:
+            suggestion = suggest_ground(origin, destination, alert.target_price_pkr)
+            result["cheaper_alternatives"] = suggestion
+            if suggestion["status"] == "within_budget":
+                first = suggestion["options"][0]
+                result["notification_text"] = (
+                    f"{result['message']}. {suggestion['message']} "
+                    f"Bus and train fares collected {first['collected_on']}."
+                )
+        if result["notification_text"] is None and result["status"] == "below_target":
+            result["notification_text"] = result["message"]
         results.append(result)
 
     return {

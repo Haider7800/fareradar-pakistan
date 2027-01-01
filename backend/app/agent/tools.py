@@ -431,7 +431,18 @@ def price_alert_check_tool(
         "This is a one-time check. To save this alert, use the My alerts panel. "
         "Saved alerts are checked only when you open the site."
     )
-    bullets = [f"Target: {money(target_price_pkr)}. Source: {result['source_label']}.", note]
+    bullets = [f"Target: {money(target_price_pkr)}. Source: {result['source_label']}."]
+    suggestion = result.get("cheaper_alternatives")
+    if suggestion:
+        from app.services.alert_suggestions import describe_option
+
+        bullets.append(f"{suggestion['title']}: {suggestion['message']}")
+        listed = suggestion["options"][:5] if suggestion["options"] else ([suggestion["closest"]] if suggestion["closest"] else [])
+        for item in listed:
+            bullets.append(
+                f"{describe_option(item)}. {item['source_label']}: {item['source_url']} Book: {item['booking_url']}"
+            )
+    bullets.append(note)
     low = result.get("cheapest")
     runtime.error = None
     runtime.price_alert = {**result, "note": note}
@@ -453,6 +464,8 @@ def price_alert_check_tool(
             if low
             else None
         ),
+        "cheaper_alternatives": suggestion,
+        "notification_text": result.get("notification_text"),
         "note": note,
     }
     record_step(

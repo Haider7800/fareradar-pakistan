@@ -69,3 +69,18 @@
   html body .topbar .main-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 18px; }
   html body .topbar .main-nav button { padding: 6px 8px; font-size: 12px; line-height: 1.2; border-radius: 12px; white-space: nowrap; }
 }
+
+.alert-alternatives { width: 100%; box-sizing: border-box; margin-top: 16px; padding: 14px; border: 1px solid rgba(204,255,77,.3); border-radius: 14px; background: rgba(4,12,30,.35); min-width: 0; }
+.alert-alternatives h5 { margin: 0 0 8px; color: var(--lime); font-size: 16px; font-weight: 700; }
+.alert-alternatives-message { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.alert-alternatives ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.alert-alternative { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(16,34,68,.75); }
+.alert-alternative-info { min-width: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.alert-alternative-info strong { color: var(--text); font-size: 14px; }
+.alert-alternative-info p { margin: 2px 0; }
+.alert-alternative-fare { color: var(--lime); }
+.agent-alert-answer a.alert-alternative-source, .price-alerts a.alert-alternative-source, .alert-alternative a.alert-alternative-source { color: #a9c7ff; font-size: 12px; text-decoration: underline; }
+.alert-alternative-observed { font-size: 11px !important; }
+.alert-alternative a.alert-alternative-book { flex: none; display: inline-flex; align-items: center; gap: 5px; background: var(--lime); color: #071326; font-weight: 700; font-size: 13px; text-decoration: none; border-radius: 10px; padding: 9px 13px; }
+.alert-alternatives-more { margin-top: 10px; }
+.alert-alternatives-more summary { cursor: pointer; color: var(--lime); font-size: 13px; font-weight: 600; }

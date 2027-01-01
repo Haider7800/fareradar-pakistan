@@ -56,6 +56,7 @@ If `LLM_ENABLED=true` and a Gemini or OpenAI key is set, a LangChain `create_age
 - **Create an alert:** Open **My alerts**, choose a route, optionally choose one date or a date range, and enter a target price. The alert triggers when a fare is below that price.
 - **Where alerts are saved:** Up to 10 alerts are saved in your browser's local storage. `POST /api/alerts/check` checks them against the snapshot, or against live fares when SerpApi is enabled.
 - **Limitation:** Alerts are checked only when you open the site or click **Check now**, not while the site is closed. Optional browser notifications work only when you enable them and open the site. Until live data is enabled, the same 20 Dec 2026 snapshot prices are checked. Live results are reused for up to 30 minutes to save API credits.
+- **Cheaper ways to travel:** If every saved flight is above your target, the alert and the agent show **Cheaper ways within your budget**. This lists saved bus and train fares for the same route and direction, cheapest first. If none fit, it shows the closest option and how much it is above your budget. Fares that are blank are never suggested. If you enable browser notifications, they also mention a bus or train that fits your budget.
 - **Future upgrade:** Once a persistent database and an email service key are available, a server-side cron job could check alerts regularly and send emails, even when the site is closed.
 
 ![Price-drop alerts on FareRadar](docs/price-alerts.png)

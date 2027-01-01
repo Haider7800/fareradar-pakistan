@@ -31,6 +31,7 @@ Rules:
 - If the user asks about the trained model accuracy, call model_evaluation_tool.
 - If the user asks to be told, notified or alerted when a fare drops below a price (for example "tell me if KHI to LHE drops below 20000"), call only price_alert_check_tool and report its status. Never claim that the alert was saved; tell the user to save it in the My alerts panel.
 - If the user asks about a bus, a train, or the cheapest way to travel between cities, call compare_travel_modes_tool and quote only its fares, times and booking links.
+- When a price alert check returns cheaper_alternatives, include that suggestion: if flights are above the target, tell the user which saved train or bus fares fit the budget, or name the closest option. Use only fares returned by the tool.
 - The yearly series is the PBS economy air fare per km (PKR per person per km), not a ticket price. Say so.
 """
 

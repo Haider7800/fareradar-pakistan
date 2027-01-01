@@ -15,7 +15,36 @@ export type SavedAlert = {
   date_to: string | null;
 };
 
+export type AlertAlternative = {
+  id: string;
+  mode: "bus" | "train";
+  operator: string;
+  name: string;
+  service_number: string | null;
+  class: string;
+  fare_pkr: number;
+  fare_max_pkr?: number;
+  duration_text: string | null;
+  booking_url: string;
+  booking_label: string;
+  source_url: string;
+  source_label: string;
+  source_observed: string | null;
+  collected_on: string;
+  above_budget_pkr: number;
+};
+
+export type AlertAlternatives = {
+  title: string;
+  status: "within_budget" | "closest" | "no_data";
+  options: AlertAlternative[];
+  closest: AlertAlternative | null;
+  message: string;
+};
+
 export type AlertResult = {
+  cheaper_alternatives?: AlertAlternatives | null;
+  notification_text?: string | null;
   id: string;
   origin: string;
   destination: string;
@@ -98,6 +127,40 @@ function describeDates(a: { date_from: string | null; date_to: string | null }):
   return "Any date";
 }
 
+function AlternativeRow({ item }: { item: AlertAlternative }) {
+  return (
+    <li className="alert-alternative" data-mode={item.mode}>
+      <div className="alert-alternative-info">
+        <strong>{item.mode === "train" ? "Train" : "Bus"} · {item.name}</strong>
+        <p>{item.class} · <b className="alert-alternative-fare">{pkr(item.fare_pkr)}</b>{item.duration_text ? " · " + item.duration_text : ""}</p>
+        {item.fare_max_pkr ? <p className="muted">Some departures cost up to {pkr(item.fare_max_pkr)}.</p> : null}
+        <a className="alert-alternative-source" href={item.source_url} target="_blank" rel="noopener noreferrer">{item.source_label}</a>
+        {item.source_observed && <p className="alert-alternative-observed muted">{item.source_observed}</p>}
+      </div>
+      <a className="alert-alternative-book" href={item.booking_url} target="_blank" rel="noopener noreferrer" aria-label={"Book " + item.name + ", " + item.class + ", " + pkr(item.fare_pkr)}>Book <span aria-hidden="true">↗</span></a>
+    </li>
+  );
+}
+
+function CheaperAlternatives({ suggestion }: { suggestion: AlertAlternatives }) {
+  const first = suggestion.options.slice(0, 5);
+  const rest = suggestion.options.slice(5);
+  return (
+    <section className="alert-alternatives" data-testid="alert-alternatives" data-suggestion={suggestion.status}>
+      <h5>{suggestion.title}</h5>
+      <p className="alert-alternatives-message">{suggestion.message}</p>
+      {first.length > 0 && <ul>{first.map((item) => <AlternativeRow key={item.id} item={item} />)}</ul>}
+      {rest.length > 0 && (
+        <details className="alert-alternatives-more">
+          <summary>Show {rest.length} more within your budget</summary>
+          <ul>{rest.map((item) => <AlternativeRow key={item.id} item={item} />)}</ul>
+        </details>
+      )}
+      {suggestion.closest && <ul><AlternativeRow item={suggestion.closest} /></ul>}
+    </section>
+  );
+}
+
 export function AgentAlertAnswer({ alert, onSave }: { alert: AlertResult; onSave: () => void }) {
   return (
     <div className="agent-alert-answer">
@@ -106,6 +169,7 @@ export function AgentAlertAnswer({ alert, onSave }: { alert: AlertResult; onSave
         {alert.dates_checked.length > 0 && <> · Dates checked: {alert.dates_checked.join(", ")}</>}
       </p>
       {alert.status === "below_target" && alert.cheapest && <BuyTicket offer={alert.cheapest} compact />}
+      {alert.cheaper_alternatives && <CheaperAlternatives suggestion={alert.cheaper_alternatives} />}
       <button type="button" className="secondary-button" onClick={onSave}>Save to My alerts</button>
       <p className="muted text-xs">{alert.note}</p>
     </div>
@@ -159,13 +223,18 @@ export default function PriceAlerts({ airports, liveAvailable, hidden, onCountCh
   function notify(rows: AlertResult[]) {
     if (!notifyRef.current || !("Notification" in window) || Notification.permission !== "granted") return;
     for (const row of rows) {
-      if (row.status !== "below_target" || !row.cheapest) continue;
-      const key = [row.id, row.cheapest.price_pkr, row.cheapest.departure_date].join(":");
+      const alternative = row.status === "watching" && row.cheaper_alternatives?.status === "within_budget"
+        ? row.cheaper_alternatives.options[0]
+        : null;
+      if ((!alternative && row.status !== "below_target") || !row.cheapest) continue;
+      const key = alternative
+        ? [row.id, "alternative", alternative.id, alternative.fare_pkr].join(":")
+        : [row.id, row.cheapest.price_pkr, row.cheapest.departure_date].join(":");
       if (notified.current.has(key)) continue;
       notified.current.add(key);
       const title = "FareRadar: " + row.origin + " → " + row.destination;
       const options: NotificationOptions = {
-        body: row.message + ". " + row.source_label + ".",
+        body: (row.notification_text || row.message) + " " + row.source_label + ".",
         tag: "fareradar-" + row.id,
       };
       try {
@@ -508,12 +577,13 @@ export default function PriceAlerts({ airports, liveAvailable, hidden, onCountCh
                 {r?.status === "below_target" && r.cheapest && (
                   <div className="price-alert-buy"><BuyTicket offer={r.cheapest} compact /></div>
                 )}
+                {r?.cheaper_alternatives && <CheaperAlternatives suggestion={r.cheaper_alternatives} />}
               </article>
             );
           })}
         </div>
       )}
-      <p className="alerts-footer muted">Browser notifications are optional. When enabled, they appear if an opened page finds a fare below your target. Fares can change before you pay; confirm the final price on the booking website.</p>
+      <p className="alerts-footer muted">Browser notifications are optional. When enabled, they appear if an opened page finds a flight below your target, or a bus or train within your budget. Fares can change before you pay; confirm the final price on the booking website.</p>
     </section>
   );
 }
