@@ -143,13 +143,15 @@ If you write in Roman Urdu, the answer is in Roman Urdu. Saved flight dates are 
 
 ## Fair price verdict
 
-After a search, the lowest fare is compared with the trained model's prediction, which is used as the **fair price**. You can also use **Check my fare**: choose the route, airline, date and price paid.
+After a search, the lowest fare is compared with the trained model's **fair range**. You can also use **Check my fare**: choose the route, airline, date and price paid.
 
-- **Good deal:** the price paid is more than PKR 4,775 below the fair price.
-- **Fair:** the price paid is within PKR 4,775 of the fair price.
-- **Overpriced:** the price paid is more than PKR 4,775 above the fair price.
+The fair range is the model's 10th to 90th percentile prediction (an 80% interval), from quantile gradient boosting models.
 
-PKR 4,775 is the model's held-out mean absolute error (MAE 4,774.9). The verdict is a model estimate, not a live quote.
+- **Good deal:** the price paid is below the fair range.
+- **Inside the fair range:** the price paid is between the low and high ends of the range.
+- **Overpriced:** the price paid is above the fair range.
+
+The answer also says which percentile your price is at, for example: "Fair range PKR 23,000-47,749 (80% interval); your price is at about the 10th percentile". The verdict is a model estimate, not a live quote. On the forward-in-time test, only 22.1% of real later fares fell inside this 80% range, so treat the range as a rough guide (see Trained fare model).
 
 The page draws a 1080x1080 PNG card with FareRadar branding, the route, the price paid, the fair price, the verdict and the site URL. You can download it, share the image where the browser supports file sharing, or share the verdict text and site link on WhatsApp.
 
@@ -236,23 +238,47 @@ Files: `data/pk_airfare_per_km_pbs_monthly.csv`, `data/pk_airfare_per_km_pbs_yea
 
 ## Trained fare model
 
-- **Data:** `data/pk_domestic_fares_live_2026_12_20.csv`, 258 real economy fares.
+- **Data:** `data/pk_domestic_fares_live_2026_12_20.csv` (258 real economy fares collected 20 Dec 2026) plus the automated snapshot `data/snapshots/2027-01-02/` (258 fares collected 2 Jan 2027). 23 itineraries that connect outside Pakistan (for example via Dubai, Abu Dhabi or Bangkok, all on LHE-ISB and ISB-LHE) are left out, which leaves **493 fares**.
 - **Target:** fare in PKR.
 - **Features:** route, airline, days to departure, stops, duration, departure hour.
-- **Split:** 80% train (206 rows) and 20% test (52 rows), stratified by route, seed 42.
-- **Choice:** gradient boosting had the lowest average error in 5-fold cross-validation on the training data.
+- **Split:** forward-in-time by collection date. Train on the 20 Dec 2026 collection (258 fares), test on the later 2 Jan 2027 collection (235 fares). Median fare in the test set: PKR 25,806.
+- **Choice:** random forest had the lowest average error in 5-fold cross-validation on the training data. On the forward test, gradient boosting was slightly better (MAE PKR 11,349 vs PKR 11,803).
 
-Held-out test results (52 fares the model did not see in training):
+Forward-in-time test results (235 fares collected later than the training fares):
 
 | Model | MAE (PKR) | RMSE (PKR) | R² | MAPE |
 |---|---:|---:|---:|---:|
-| Baseline: overall median | 15,263 | 27,807 | -0.036 | 33.4% |
-| Baseline: median per route | 15,951 | 29,479 | -0.164 | 33.5% |
-| Ridge regression | 5,840 | 7,941 | 0.916 | 16.0% |
-| Random forest | 4,715 | 9,751 | 0.873 | 8.8% |
-| **Gradient boosting (selected)** | **4,775** | **8,180** | **0.910** | **11.7%** |
+| Baseline: overall median | 12,447 | 14,801 | -0.331 | 50.1% |
+| Baseline: median per route | 12,157 | 15,149 | -0.394 | 52.8% |
+| Baseline: route + booking-window median | 11,730 | 17,310 | -0.820 | 52.0% |
+| Ridge regression | 12,188 | 14,418 | -0.263 | 46.0% |
+| **Random forest (selected)** | **11,803** | **15,909** | **-0.537** | **39.0%** |
+| Gradient boosting | 11,349 | 14,612 | -0.297 | 38.4% |
 
-The selected model cuts the average error from about PKR 15,300 (baseline) to about PKR 4,800. The model is saved as `models/fare_model.json`, and the app predicts with plain Python, so scikit-learn is not needed to run the app.
+The booking-window buckets for the baseline are 0-3, 4-7, 8-14, 15-30 and 31+ days. 17 of the 235 test rows had no matching route and bucket in training and fell back to the route median.
+
+Error by route on the forward test:
+
+| Route | Test fares | Median fare (PKR) | Model MAE (PKR) | Route median MAE | Route + window median MAE |
+|---|---:|---:|---:|---:|---:|
+| ISB-KHI | 55 | 28,335 | 9,214 | 10,026 | 8,313 |
+| ISB-LHE | 17 | 52,477 | 18,640 | 24,038 | 24,038 |
+| KHI-ISB | 58 | 23,690 | 9,759 | 8,769 | 9,234 |
+| KHI-LHE | 44 | 24,269 | 10,762 | 8,708 | 8,321 |
+| LHE-ISB | 18 | 46,577 | 19,944 | 26,925 | 31,077 |
+| LHE-KHI | 43 | 26,525 | 12,822 | 12,100 | 9,992 |
+
+**Honest reading:**
+
+- The model beats the baselines overall, but only by a small margin (MAE PKR 11,803 vs PKR 11,730 for the route + booking-window median).
+- On KHI-LHE, KHI-ISB and LHE-KHI, the simple route + window median is more accurate than the model.
+- R² is negative, so on later fares the model is worse than always predicting the test-set mean.
+- **Prediction interval:** the 80% fair range (10th to 90th percentile) covered only **22.1%** of the test fares. 76.6% were below the range and 1.3% above it. The median range width is PKR 14,998. Fares collected on 2 Jan 2027 were lower than the earlier fares the range learned from, so the range is a rough guide, not a guarantee.
+- **Old numbers:** version 1 reported MAE PKR 4,775 from a random 80/20 split. A random split puts fares from the same collection and booking window in both train and test, so it looks much better than predicting later fares. On the same random-split method with the new data, gradient boosting gets MAE PKR 7,025 and the interval covers 81.8%. Those numbers are kept only for comparison.
+- **Route-grouped check:** with GroupKFold by route (test routes unseen in training), gradient boosting MAE is PKR 10,829 and random forest MAE is PKR 11,641, vs PKR 12,684 for the overall-median baseline.
+- With only two collection dates, this is a first forward-in-time check. More automated snapshots will make it stronger.
+
+The model is saved as `models/fare_model.json.gz` (gzip-compressed JSON), and the app predicts with plain Python, so scikit-learn is not needed to run the app.
 
 Train again:
 
@@ -261,7 +287,49 @@ pip install scikit-learn pandas
 python scripts/train_fare_model.py
 ```
 
-![Trained model results](docs/trained-model-results.png)
+![Forward-in-time model evaluation](docs/v2-model-eval.png)
+
+## Verdict panel and freshness
+
+- Results start with a verdict panel: **Cheapest**, **Fastest**, **Best value**, and **Book now or wait?**. Charts are under "See why: charts and details below".
+- "Book now or wait?" compares the median saved fare more than 7 days before departure (14 and 28 days) with the median inside 7 days (7 and 3 days) for the same route. If either side has fewer than 3 fares it says "Not enough data". A difference under 10% is "No clear signal". It describes saved data, not a forecast.
+- Every fare has a source, fetched_at, a TTL (6 hours) and a status (fresh, stale or snapshot). Cards show "Last verified YYYY-MM-DD · N days old". Saved data always shows a banner asking you to check the live price before paying.
+- The app uses the newest saved collection for each route.
+
+![Verdict panel](docs/v2-verdict.png)
+
+![Verdict panel on mobile](docs/v2-verdict-mobile.png)
+
+![Fair range](docs/v2-fair-range.png)
+
+## Agent evaluation
+
+The agent explains; deterministic code searches and ranks. Every price in an answer must come from tool output. If there is no saved data, the agent says "I don't have saved data for that."
+
+`backend/tests/evals/agent_eval_set.json` has 36 questions in English and Roman Urdu. Run:
+
+```bash
+python scripts/run_agent_evals.py
+```
+
+Latest local run (2 Jan 2027, LLM off): **36/36 passed (100%)**. Tool-call accuracy 36/36, grounded answers 36/36, Roman Urdu detected 11/11, no-data refusal 7/7, refused 2/2. Latency p50 about 18 ms, p95 about 73-90 ms (it varies between runs). Each agent response includes latency with total and per-step milliseconds. LLM token cost is only logged when the LLM is on.
+
+## Clickout tracking
+
+Book clicks send an anonymous event to `POST /api/clickout` (route, operator, price, mode, target domain, placement, timestamp). No IP address, cookie or user agent is stored. There is no free persistent storage, so events are written as JSON lines to the Vercel function logs. To read them: Vercel dashboard, project fareradar-pakistan, Logs, then search for clickout.
+
+## Automated fare snapshots
+
+`scripts/collect_snapshot.py` collects SerpApi Google Flights fares for KHI-LHE, KHI-ISB and LHE-ISB, both directions, at 28, 14, 7 and 3 days out: **24 searches per collection**. Files go to `data/snapshots/YYYY-MM-DD/` and are never overwritten. Without `SERPAPI_API_KEY` the script exits cleanly.
+
+Budget on the SerpApi Free Plan (250 searches/month): collecting every 3 days is about 10 collections x 24 = 240 searches, leaving about 10 for live searches on the site. The workflow `docs/workflows/snapshots.yml` runs daily but skips unless the last collection is at least 3 days old. It is in docs/workflows/ because the token used to push could not create files in .github/workflows/. To enable it, copy it to .github/workflows/snapshots.yml and add the `SERPAPI_API_KEY` repository secret.
+
+## Live fares, quota and fallback
+
+- Live fares are used only when `SERPAPI_API_KEY` is set and the user ticks "Search live fares". Without the key the app uses saved snapshots.
+- Live results are cached for 6 hours per route and date, so repeated searches do not spend credits. The cache is in function memory, so it is best effort on serverless.
+- The app limits its own live searches to 10 per month and 10 per hour by default. The counter is in SQLite, which resets on Vercel, so it is only a partial guard.
+- If live search fails (quota, key, timeout, provider error), the app shows the last verified saved fares with their age and a note in English and Roman Urdu, never a blank screen. Price alerts do the same.
 
 ## New API endpoints
 
@@ -367,7 +435,7 @@ cd backend
 pytest -q
 ```
 
-The suite covers the yearly fare history, the trained model against the baselines, fare prediction, domestic-only validation, unknown airports, Best Value math from the specification worked example, Pareto dominance, real KHI→LHE and LHE→KHI surge percentages, parser examples, and the six-step agent trace.
+The suite also covers freshness labels, the verdict panel, clickout, snapshot files, the time split and fair ranges. It covers the yearly fare history, the trained model against the baselines, fare prediction, domestic-only validation, unknown airports, Best Value math from the specification worked example, Pareto dominance, real KHI→LHE and LHE→KHI surge percentages, parser examples, and the six-step agent trace.
 
 ## API
 

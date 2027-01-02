@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gzip
 import json
 from functools import lru_cache
 
@@ -15,8 +16,11 @@ class ModelUnavailable(RuntimeError):
 
 @lru_cache
 def load_model() -> dict:
+    gz_path = MODEL_PATH.with_name(MODEL_PATH.name + ".gz")
+    if gz_path.exists():
+        return json.loads(gzip.decompress(gz_path.read_bytes()))
     if not MODEL_PATH.exists():
-        raise ModelUnavailable("models/fare_model.json not found. Run scripts/train_fare_model.py.")
+        raise ModelUnavailable("models/fare_model.json.gz not found. Run scripts/train_fare_model.py.")
     return json.loads(MODEL_PATH.read_text())
 
 

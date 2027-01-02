@@ -138,7 +138,7 @@ export function FareCalendar({ origin, destination, windowDays, loading, onSelec
       {ready && !failed && prices.length === 0 && (
         <p className="calendar-note">No saved fares for this route. Try another route or check the airline's website.</p>
       )}
-      <p className="calendar-note">Saved prices from 20 Dec 2026. Other dates have no data. The live price may differ.</p>
+      <p className="calendar-note">Saved prices from the newest saved snapshot. Other dates have no data. The live price may differ.</p>
     </div>
   );
 }

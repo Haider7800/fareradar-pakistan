@@ -4,7 +4,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi import Request
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
@@ -34,6 +35,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router)
+
+
+@app.exception_handler(Exception)
+async def unhandled_error(_request: Request, exc: Exception):
+    """Never send stack traces or internal details to the browser."""
+    import logging
+
+    logging.getLogger("fareradar").exception("Unhandled error: %s", type(exc).__name__)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": {"code": "SERVER_ERROR", "message": "Something went wrong on our side. Please try again. / Hamari taraf se kuch masla ho gaya. Dobara koshish karein."}},
+    )
 
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 

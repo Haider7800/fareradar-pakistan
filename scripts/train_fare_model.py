@@ -547,7 +547,15 @@ def main() -> None:
     }
 
     MODEL_DIR.mkdir(exist_ok=True)
-    (MODEL_DIR / "fare_model.json").write_text(json.dumps(artifact, separators=(",", ":")))
+    # Stored gzipped: the plain JSON is about 3 MB, the gzip file is under 1 MB.
+    import gzip
+
+    payload = json.dumps(artifact, separators=(",", ":")).encode("utf-8")
+    with gzip.GzipFile(MODEL_DIR / "fare_model.json.gz", "wb", compresslevel=9, mtime=0) as handle:
+        handle.write(payload)
+    plain = MODEL_DIR / "fare_model.json"
+    if plain.exists():
+        plain.unlink()
     (MODEL_DIR / "fare_model_metrics.json").write_text(json.dumps(report, indent=2))
     keys = ["selected_model", "split", "rows_train", "rows_test", "test_median_fare_pkr", "cv", "test", "per_route", "prediction_interval", "forward_chaining", "route_grouped"]
     print(json.dumps({k: report[k] for k in keys}, indent=2))

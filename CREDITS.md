@@ -72,11 +72,12 @@ Pakistan outline coordinates are a simplified public boundary polygon used only 
 - License: official government statistics. No separate open-data license is stated on the bulletin files. Cite PBS.
 - Built with `scripts/build_airfare_history.py`.
 
-## Trained fare model — `models/fare_model.json`, `models/fare_model_metrics.json`
+## Trained fare model — `models/fare_model.json.gz`, `models/fare_model_metrics.json`
 
-- Trained on `data/pk_domestic_fares_live_2026_12_20.csv` (258 real fares) with `scripts/train_fare_model.py`.
-- Gradient boosting regressor. Held-out test MAE PKR 4,775, RMSE PKR 8,180, R² 0.910, MAPE 11.7% (52 test fares).
-- Baseline (overall median) on the same test fares: MAE PKR 15,263.
+- Trained on `data/pk_domestic_fares_live_2026_12_20.csv` (258 real fares) plus `data/snapshots/2027-01-02/` (SerpApi Google Flights snapshot collected 2 Jan 2027) with `scripts/train_fare_model.py`. 23 connections outside Pakistan are left out; 493 fares are used.
+- Random forest regressor, forward-in-time split by collection date (train 258, test 235). Test MAE PKR 11,803, RMSE PKR 15,909, R² -0.537, MAPE 39.0%.
+- Baselines on the same test fares: overall median MAE PKR 12,447, route median MAE PKR 12,157, route + booking-window median MAE PKR 11,730.
+- The 80% prediction interval covered 22.1% of test fares. The earlier random-split result (gradient boosting MAE PKR 4,775) was optimistic.
 
 
 ## Bus and train snapshot — `data/ground_fares_snapshot.json`

@@ -420,3 +420,27 @@ input[type="range"] { accent-color: var(--lime); }
 .why-title { font-size: 20px; font-weight: 600; }
 @media (max-width: 900px) { .verdict-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .verdict-grid { grid-template-columns: minmax(0, 1fr); } .verdict-panel { padding: 14px; } .verdict-price { font-size: 22px; } }
+
+/* Mobile: tap targets at least 44 px */
+@media (max-width: 760px), (pointer: coarse) {
+  button, select, summary, [role="button"],
+  a.secondary-button, a.ground-book, a.ground-source, .fare-card a, .lowest-card a, a.book-link,
+  .main-nav button, .why-summary {
+    min-height: 44px;
+  }
+  a { min-height: 44px; }
+  p a, li a, span a, td a, small a, .muted a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  input[type="checkbox"], input[type="radio"] { min-width: 22px; min-height: 22px; }
+  label:has(input[type="checkbox"]) { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+}
+
+/* Contrast: holiday calendar sits on a dark panel, so its notes and eyebrow must be light */
+.holiday-calendar .calendar-note, .holiday-calendar .calendar-note a, .holiday-calendar .eyebrow { color: #c3d0e6; }
+.holiday-calendar .calendar-note a { text-decoration: underline; }
+@media (max-width: 760px), (pointer: coarse) { select { min-height: 44px; } }
+@media (max-width: 760px), (pointer: coarse) { .search-field select, .search-field input { min-height: 44px; } }
