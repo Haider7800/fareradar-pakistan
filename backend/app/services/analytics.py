@@ -9,6 +9,7 @@ from app.services.data_store import (
     load_movements_summary,
     load_openflights_routes,
 )
+from app.providers.snapshot import latest_fares
 from app.services.ranking import price_distribution
 from app.services.surge import all_route_surge_kpis, route_surge_curve
 
@@ -63,7 +64,7 @@ def nonstop_premium(offers: list[dict]) -> dict | None:
 def corridor_lowest_fares() -> list[dict]:
     cards = []
     for kpi in all_route_surge_kpis():
-        route_offers = [row for row in load_fares() if row["route"] == kpi["route"]]
+        route_offers = [row for row in latest_fares() if row["route"] == kpi["route"]]
         cards.append(
             {
                 **kpi,

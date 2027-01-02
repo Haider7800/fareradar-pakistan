@@ -88,5 +88,7 @@ def test_snapshot_search_returns_real_pkr_fields():
         assert offer["currency"] == "PKR"
         assert offer["airline"]
         assert offer["duration_minutes"] > 0
-        assert offer["departure_date"] == "2027-01-17"
-        assert "2026-12-20" in offer["retrieved_at"]
+        assert offer["departure_date"] == "2027-01-30"
+        assert "2027-01-02" in offer["retrieved_at"]
+        assert offer["freshness_status"] == "snapshot"
+        assert offer["last_verified_label"].startswith("Last verified 2027-01-02")

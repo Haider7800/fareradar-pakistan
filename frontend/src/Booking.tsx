@@ -2,6 +2,8 @@ import { FogBadge } from "./FogRisk";
 import { useState } from "react";
 import { pkr } from "./format";
 import type { Airport, BookingInfo, Offer } from "./types";
+import { trackClickout } from "./clickout";
+import { FreshnessBadge } from "./VerdictPanel";
 
 export function pakistanDate(offset = 0): string {
   const d = new Date(Date.now() + 5 * 60 * 60 * 1000);
@@ -68,6 +70,14 @@ export function BuyTicket({ offer, compact = false }: { offer: Offer; compact?: 
   const postOption = booking.direct_options?.[0]?.post_data ? booking.direct_options[0] : null;
 
   async function onClick(event: React.MouseEvent<HTMLAnchorElement>) {
+    trackClickout({
+      route: offer.origin + "-" + offer.destination,
+      operator: offer.airline,
+      price_pkr: offer.price_pkr,
+      mode: "flight",
+      target_url: booking.url,
+      placement: compact ? "fare-card" : "lowest-fare-card",
+    });
     if (!booking.lookup_url && !postOption) return;
     event.preventDefault();
     if (busy) return;
@@ -137,6 +147,7 @@ export function BuyTicket({ offer, compact = false }: { offer: Offer; compact?: 
           target="_blank"
           rel="noopener noreferrer"
           data-testid="google-flights-link"
+          onClick={() => trackClickout({ route: offer.origin + "-" + offer.destination, operator: offer.airline, price_pkr: offer.price_pkr, mode: "flight", target_url: booking.google_flights_url, placement: "google-flights-link" })}
           className="whitespace-nowrap text-xs text-[var(--cyan)] underline self-center"
         >
           Google Flights
@@ -201,6 +212,7 @@ export function LowestFareCard({ offer, airports, travellers = 1 }: { offer: Off
       )}
       <div className="card-footnote">
         <span className="notice-text">{booking.price_label}</span>
+        <FreshnessBadge offer={offer} />
         <span>Book and pay on the booking website, which opens in a new tab. FareRadar does not take payments.</span>
       </div>
     </section>
@@ -258,6 +270,7 @@ export function FareCard({ offer, isLowest, travellers }: { offer: Offer; isLowe
         <BuyTicket offer={offer} compact />
       </div>
       <p className="fare-card-note">{bookingInfo(offer).price_label}</p>
+      <FreshnessBadge offer={offer} />
     </article>
   );
 }

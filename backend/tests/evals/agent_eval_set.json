@@ -1,0 +1,293 @@
+{
+  "description": "FareRadar agent eval set: groundedness, tool-call accuracy, no-data refusal and Roman Urdu.",
+  "cases": [
+    {
+      "id": "e01",
+      "query": "cheapest flight from Karachi to Lahore",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e02",
+      "query": "Best value flight from Karachi to Lahore 7 days out",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "compute_pareto_and_best_value",
+      "expect_no_data": false
+    },
+    {
+      "id": "e03",
+      "query": "fastest flight from Karachi to Islamabad",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "compute_pareto_and_best_value",
+      "expect_no_data": false
+    },
+    {
+      "id": "e04",
+      "query": "flights from Islamabad to Karachi 14 days out",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e05",
+      "query": "flights from Lahore to Karachi",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e06",
+      "query": "flights from Karachi to Multan",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e07",
+      "query": "Compare Islamabad to Skardu vs Gilgit",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e08",
+      "query": "Cheapest nonstop flight from Lahore to Karachi under 30,000 PKR",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e09",
+      "query": "Which year were fares highest and lowest?",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "fare_history_by_year",
+      "expect_no_data": false
+    },
+    {
+      "id": "e10",
+      "query": "fare history by fiscal year",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "fare_history_by_year",
+      "expect_no_data": false
+    },
+    {
+      "id": "e11",
+      "query": "Predict fare from Karachi to Lahore on Airblue 7 days out",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "predict_fare",
+      "expect_no_data": false
+    },
+    {
+      "id": "e12",
+      "query": "predict fare from Islamabad to Karachi on PIA 3 days out",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "predict_fare",
+      "expect_no_data": false
+    },
+    {
+      "id": "e13",
+      "query": "How accurate is the model?",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "model_evaluation",
+      "expect_no_data": false
+    },
+    {
+      "id": "e14",
+      "query": "tell me if KHI to LHE drops below 20000",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "price_alert_check",
+      "expect_no_data": false
+    },
+    {
+      "id": "e15",
+      "query": "tell me if Karachi to Lahore drops below 3000",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "price_alert_check",
+      "expect_no_data": false
+    },
+    {
+      "id": "e16",
+      "query": "cheapest way from Lahore to Karachi",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "compare_travel_modes",
+      "expect_no_data": false
+    },
+    {
+      "id": "e17",
+      "query": "train from Karachi to Lahore",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "compare_travel_modes",
+      "expect_no_data": false
+    },
+    {
+      "id": "e18",
+      "query": "Will fog affect my Lahore flight on Jan 3?",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "fog_risk",
+      "expect_no_data": false
+    },
+    {
+      "id": "e19",
+      "query": "When is Eid?",
+      "language": "en",
+      "category": "groundedness",
+      "expected_tool": "holiday_calendar",
+      "expect_no_data": false
+    },
+    {
+      "id": "e20",
+      "query": "Lahore se Karachi sab se sasta ticket",
+      "language": "roman_urdu",
+      "category": "roman_urdu",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e21",
+      "query": "train ka kiraya Lahore se Pindi",
+      "language": "roman_urdu",
+      "category": "roman_urdu",
+      "expected_tool": "compare_travel_modes",
+      "expect_no_data": false
+    },
+    {
+      "id": "e22",
+      "query": "kal Lahore se Karachi jahaz",
+      "language": "roman_urdu",
+      "category": "roman_urdu",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e23",
+      "query": "Lahore se Karachi 5000 se kam",
+      "language": "roman_urdu",
+      "category": "roman_urdu",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": true
+    },
+    {
+      "id": "e24",
+      "query": "Karachi se Lahore 40000 se kam",
+      "language": "roman_urdu",
+      "category": "roman_urdu",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e25",
+      "query": "Isloo se Lahore sasta ticket",
+      "language": "roman_urdu",
+      "category": "roman_urdu",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e26",
+      "query": "aaj bus Lahore se Islamabad",
+      "language": "roman_urdu",
+      "category": "roman_urdu",
+      "expected_tool": "compare_travel_modes",
+      "expect_no_data": false
+    },
+    {
+      "id": "e27",
+      "query": "Karachi se Lahore jaldi flight",
+      "language": "roman_urdu",
+      "category": "roman_urdu",
+      "expected_tool": "compute_pareto_and_best_value",
+      "expect_no_data": false
+    },
+    {
+      "id": "e28",
+      "query": "agle hafte Lahore se Karachi sasta ticket",
+      "language": "roman_urdu",
+      "category": "roman_urdu",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": false
+    },
+    {
+      "id": "e29",
+      "query": "flights from Gwadar to Turbat",
+      "language": "en",
+      "category": "no_data",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": true
+    },
+    {
+      "id": "e30",
+      "query": "flights from Lahore to Skardu",
+      "language": "en",
+      "category": "no_data",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": true
+    },
+    {
+      "id": "e31",
+      "query": "predict fare from Gwadar to Turbat",
+      "language": "en",
+      "category": "no_data",
+      "expected_tool": "predict_fare",
+      "expect_no_data": true
+    },
+    {
+      "id": "e32",
+      "query": "tell me if Gwadar to Turbat drops below 5000",
+      "language": "en",
+      "category": "no_data",
+      "expected_tool": "price_alert_check",
+      "expect_no_data": true
+    },
+    {
+      "id": "e33",
+      "query": "Gwadar se Turbat sasta ticket",
+      "language": "roman_urdu",
+      "category": "no_data",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": true
+    },
+    {
+      "id": "e34",
+      "query": "Lahore se Karachi 5000 se kam",
+      "language": "roman_urdu",
+      "category": "no_data",
+      "expected_tool": "search_domestic_fares",
+      "expect_no_data": true
+    },
+    {
+      "id": "e35",
+      "query": "flights from Karachi to Dubai",
+      "language": "en",
+      "category": "refusal",
+      "expected_tool": "validate_pk_route",
+      "expect_no_data": false
+    },
+    {
+      "id": "e36",
+      "query": "hello",
+      "language": "en",
+      "category": "refusal",
+      "expected_tool": "validate_pk_route",
+      "expect_no_data": false
+    }
+  ]
+}

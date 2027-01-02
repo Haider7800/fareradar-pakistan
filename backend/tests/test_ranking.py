@@ -70,10 +70,12 @@ def test_value_of_time_uses_hourly_rate():
 
 def test_real_khi_lhe_min_surge_28_to_3():
     curve = route_surge_curve("KHI-LHE")
-    assert curve["kpis"]["min_surge_28_to_3_pct"] == 45.7
+    series = {p["days_to_departure"]: p for p in curve["series"] if p.get("observed")}
+    assert curve["kpis"]["min_surge_28_to_3_pct"] == surge_pct(series[3]["min_pkr"], series[28]["min_pkr"])
     assert surge_pct(34100, 23400) == 45.7
 
 
 def test_real_lhe_khi_min_surge_28_to_7():
     curve = route_surge_curve("LHE-KHI")
-    assert curve["kpis"]["min_surge_28_to_7_pct"] == 64.3
+    series = {p["days_to_departure"]: p for p in curve["series"] if p.get("observed")}
+    assert curve["kpis"]["min_surge_28_to_7_pct"] == surge_pct(series[7]["min_pkr"], series[28]["min_pkr"])

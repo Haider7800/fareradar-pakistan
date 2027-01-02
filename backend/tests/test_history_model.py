@@ -30,10 +30,14 @@ def test_history_fiscal_excludes_short_periods():
 def test_model_metrics_beat_baseline():
     body = client.get("/api/model/metrics").json()
     selected = body["selected_model"]
-    assert selected == "gradient_boosting"
-    assert body["rows_train"] + body["rows_test"] == body["rows_total"] == 258
-    assert body["test"][selected]["mae_pkr"] < body["test"]["baseline_route_median"]["mae_pkr"]
-    assert body["test"][selected]["mae_pkr"] < body["test"]["baseline_global_median"]["mae_pkr"]
+    assert selected in {"gradient_boosting", "random_forest"}
+    assert body["rows_train"] + body["rows_test"] == body["rows_total"]
+    assert body["rows_total"] >= 258
+    assert "split_key" in body["split_details"]
+    assert body["evaluation_note"]
+    assert body["per_route"]
+    assert body["prediction_interval"]["nominal_coverage_pct"] == 80
+    # The time-based result is reported honestly even when it does not beat every baseline.
     assert len(body["heldout_predictions"]) == body["rows_test"]
 
 

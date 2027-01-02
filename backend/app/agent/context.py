@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextvars import ContextVar
+import time
 from dataclasses import dataclass, field
 
 
@@ -28,6 +29,8 @@ class AgentRuntime:
     ground_travel: dict | None = None
     fog_risk: dict | None = None
     holidays: dict | None = None
+    started_at: float = field(default_factory=time.perf_counter)
+    last_step_at: float = field(default_factory=time.perf_counter)
 
 
 _runtime: ContextVar[AgentRuntime | None] = ContextVar("fareradar_runtime", default=None)
@@ -50,6 +53,9 @@ def reset_runtime(token) -> None:
 
 def record_step(name: str, inputs: dict, output: dict, status: str = "ok") -> None:
     runtime = get_runtime()
+    now = time.perf_counter()
+    latency_ms = round((now - runtime.last_step_at) * 1000, 2)
+    runtime.last_step_at = now
     runtime.trace.append(
         {
             "step": len(runtime.trace) + 1,
@@ -57,5 +63,6 @@ def record_step(name: str, inputs: dict, output: dict, status: str = "ok") -> No
             "status": status,
             "input": inputs,
             "output": output,
+            "latency_ms": latency_ms,
         }
     )

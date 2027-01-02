@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import copy
+import threading
+import time
 from datetime import datetime, timezone
 
 import httpx
@@ -99,7 +102,43 @@ def normalize_serpapi(payload: dict, origin: str, destination: str, departure_da
     return offers
 
 
+# Live results are cached per route and date so repeated searches do not spend SerpApi credits.
+# The cache lives in the function instance memory (best effort on serverless).
+LIVE_CACHE_SECONDS = 6 * 3600
+_live_cache: dict[tuple[str, str, str], tuple[float, dict]] = {}
+_live_lock = threading.Lock()
+
+
+def live_cache_hit(origin: str, destination: str, departure_date: str) -> bool:
+    with _live_lock:
+        cached = _live_cache.get((origin, destination, departure_date))
+        return bool(cached and time.time() - cached[0] < LIVE_CACHE_SECONDS)
+
+
+def clear_live_cache() -> None:
+    with _live_lock:
+        _live_cache.clear()
+
+
 def search_live(origin: str, destination: str, departure_date: str) -> dict:
+    key = (origin, destination, departure_date)
+    with _live_lock:
+        cached = _live_cache.get(key)
+        if cached and time.time() - cached[0] < LIVE_CACHE_SECONDS:
+            result = copy.deepcopy(cached[1])
+            result["credits_spent"] = 0
+            result["cached"] = True
+            return result
+    result = _search_live_uncached(origin, destination, departure_date)
+    if result.get("offers"):
+        with _live_lock:
+            if len(_live_cache) >= 256:
+                _live_cache.clear()
+            _live_cache[key] = (time.time(), copy.deepcopy(result))
+    return result
+
+
+def _search_live_uncached(origin: str, destination: str, departure_date: str) -> dict:
     settings = get_settings()
     if not settings.live_fares_enabled:
         raise ProviderError("LIVE_DISABLED", "SERPAPI_API_KEY is not configured.")
@@ -123,14 +162,35 @@ def search_live(origin: str, destination: str, departure_date: str) -> dict:
             payload = response.json()
     except httpx.TimeoutException as exc:
         raise ProviderError("PROVIDER_TIMEOUT", "SerpApi request timed out.") from exc
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        if status == 429:
+            raise ProviderError("PROVIDER_QUOTA", "SerpApi rate limit or monthly quota reached.") from exc
+        if status in (401, 403):
+            raise ProviderError("PROVIDER_AUTH", "SerpApi did not accept the API key.") from exc
+        raise ProviderError("PROVIDER_ERROR", "SerpApi request failed.") from exc
     except httpx.HTTPError as exc:
         raise ProviderError("PROVIDER_ERROR", "SerpApi request failed.") from exc
+    except ValueError as exc:
+        raise ProviderError("PROVIDER_ERROR", "SerpApi returned an unreadable response.") from exc
 
-    if payload.get("error"):
+    if not isinstance(payload, dict):
+        raise ProviderError("PROVIDER_ERROR", "SerpApi returned an unreadable response.")
+
+    provider_error = str(payload.get("error") or "")
+    if provider_error and "hasn't returned any results" not in provider_error:
+        lowered = provider_error.lower()
+        if "run out of searches" in lowered or "quota" in lowered or "limit" in lowered:
+            raise ProviderError("PROVIDER_QUOTA", "The monthly SerpApi search quota is used up.")
+        if "api key" in lowered or "unauthorized" in lowered:
+            raise ProviderError("PROVIDER_AUTH", "SerpApi did not accept the API key.")
         raise ProviderError("PROVIDER_ERROR", "Flight provider returned an error.")
 
     offers = normalize_serpapi(payload, origin, destination, departure_date)
-    return {
+    from app.services.freshness import annotate_freshness, search_freshness
+
+    offers = annotate_freshness(offers)
+    result = {
         "mode": "live",
         "freshness_state": "NEW_FETCH",
         "provider": "serpapi",
@@ -151,3 +211,5 @@ def search_live(origin: str, destination: str, departure_date: str) -> dict:
         "coverage": True,
         "warning": None if offers else "No results returned for these criteria.",
     }
+    result["freshness"] = search_freshness(result)
+    return result

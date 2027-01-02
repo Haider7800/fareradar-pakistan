@@ -12,7 +12,10 @@ type Verdict = {
   difference_pkr: number;
   verdict: "good_deal" | "fair" | "overpriced";
   label: string;
-  mae_pkr: number;
+  fair_low_pkr: number;
+  fair_high_pkr: number;
+  percentile: number;
+  interval_coverage_pct?: number | null;
   estimate_note: string;
   notes: string[];
   site_url: string;
@@ -54,20 +57,20 @@ function drawCard(canvas: HTMLCanvasElement, v: Verdict) {
   ctx.fillStyle = "#9fb0cc";
   ctx.font = "500 28px Outfit, sans-serif";
   ctx.fillText("Price paid", 120, 455);
-  ctx.fillText("Fair price (model estimate)", 120, 625);
+  ctx.fillText("Fair range, 80% interval (model estimate)", 120, 625);
   ctx.fillStyle = "#f4f7fb";
   ctx.font = "700 52px Outfit, sans-serif";
   ctx.fillText(money(v.price_paid_pkr), 120, 520);
-  ctx.fillText(money(v.fair_price_pkr), 120, 690);
+  ctx.fillText(money(v.fair_low_pkr) + " – " + money(v.fair_high_pkr), 120, 690);
 
   const color = v.verdict === "good_deal" ? "#ccff4d" : v.verdict === "overpriced" ? "#ff8d8d" : "#f0c36a";
   ctx.fillStyle = color;
-  ctx.font = "700 46px Outfit, sans-serif";
-  wrap(ctx, v.label, 80, 820, 920, 56);
+  ctx.font = "700 38px Outfit, sans-serif";
+  wrap(ctx, v.label, 80, 800, 920, 48);
 
   ctx.fillStyle = "#9fb0cc";
   ctx.font = "500 26px Outfit, sans-serif";
-  ctx.fillText("Model estimate · typical error MAE ±PKR 4,775", 80, 960);
+  ctx.fillText("Model estimate · range coverage on held-out later fares: " + (v.interval_coverage_pct ?? "n/a") + "%", 80, 960);
   ctx.fillStyle = "#ccff4d";
   ctx.font = "600 28px Outfit, sans-serif";
   ctx.fillText(SITE.replace("https://", ""), 80, 1010);
@@ -184,7 +187,7 @@ export default function FairPrice({ offer, airports }: { offer: Offer | null; ai
     <section className="panel fair-price" id="fair-price" data-testid="fair-price">
       <p className="eyebrow">Fair price</p>
       <h2>Check my fare</h2>
-      <p className="muted text-sm">Compare a price you paid with the trained model's fair price. This is a model estimate, MAE ±PKR 4,775.</p>
+      <p className="muted text-sm">Compare a price you paid with the trained model's fair range (10th to 90th percentile). This is a model estimate, not a live quote.</p>
       <form className="fair-form" onSubmit={onSubmit}>
         <label>Route from
           <select aria-label="Fair price origin" value={origin} onChange={(e) => setOrigin(e.target.value)}>
@@ -213,7 +216,7 @@ export default function FairPrice({ offer, airports }: { offer: Offer | null; ai
       {verdict && (
         <div className="fair-result">
           <p className={"fair-verdict is-" + verdict.verdict} data-testid="fair-verdict">{verdict.label}</p>
-          <p>Price paid: <strong>{money(verdict.price_paid_pkr)}</strong> · Fair price: <strong>{money(verdict.fair_price_pkr)}</strong></p>
+          <p>Price paid: <strong>{money(verdict.price_paid_pkr)}</strong> · Fair range: <strong>{money(verdict.fair_low_pkr)} – {money(verdict.fair_high_pkr)}</strong> (80% interval) · about the <strong>{verdict.percentile}th percentile</strong></p>
           <p className="muted text-sm">{verdict.estimate_note}</p>
           {verdict.notes.map((note) => <p key={note} className="muted text-sm">{note}</p>)}
           <canvas ref={canvasRef} className="fair-canvas" width={1080} height={1080} aria-label="Fair price share card" />
@@ -229,5 +232,5 @@ export default function FairPrice({ offer, airports }: { offer: Offer | null; ai
 }
 
 function shareText(v: Verdict) {
-  return "FareRadar fair price: " + v.origin + " to " + v.destination + " on " + v.airline + ", " + v.departure_date + ". Paid " + money(v.price_paid_pkr) + ". Fair price " + money(v.fair_price_pkr) + ". " + v.label + ". Model estimate, MAE ±PKR 4,775. " + SITE;
+  return "FareRadar fair price: " + v.origin + " to " + v.destination + " on " + v.airline + ", " + v.departure_date + ". Paid " + money(v.price_paid_pkr) + ". Fair range " + money(v.fair_low_pkr) + " to " + money(v.fair_high_pkr) + " (80% interval). " + v.label + " Model estimate. " + SITE;
 }

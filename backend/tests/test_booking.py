@@ -224,7 +224,10 @@ def test_cheapest_query_defaults_to_upcoming_snapshot(monkeypatch):
     from datetime import date
     from app.agent.parser import parse_query
 
+    # On 31 Dec 2026 the 3-day window of the 20 Dec snapshot (23 Dec) had passed, so 14 days was chosen.
+    # The 2 Jan 2027 snapshot has an upcoming 3-day window (5 Jan), so the default 7-day window is kept
+    # and the search maps it to the nearest saved upcoming window.
     monkeypatch.setattr(booking, "today_pk", lambda: date(2026, 12, 31))
-    assert parse_query("cheapest ticket Karachi to Lahore")["days_to_departure"] == 14
+    assert parse_query("cheapest ticket Karachi to Lahore")["days_to_departure"] == 7
     assert parse_query("cheapest ticket Karachi to Lahore 7 days out")["days_to_departure"] == 7
     assert parse_query("Best value flight from Karachi to Lahore")["days_to_departure"] == 7

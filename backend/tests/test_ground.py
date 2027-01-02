@@ -86,7 +86,7 @@ def test_compare_all_modes():
     body = client.get("/api/ground/compare", params={"origin": "LHE", "destination": "KHI"}).json()
     assert body["modes"]["train"]["price_pkr"] == 3750
     assert body["modes"]["bus"]["price_pkr"] == 7250
-    assert body["modes"]["flight"]["price_pkr"] == 23400
+    assert body["modes"]["flight"]["price_pkr"] == 22460  # freshest snapshot, collected 2027-01-02
     assert body["cheapest_mode"] == "train"
     assert body["fastest_mode"] == "flight"
     for mode in body["modes"].values():

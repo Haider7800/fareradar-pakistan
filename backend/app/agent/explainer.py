@@ -24,6 +24,7 @@ def build_explanation(runtime) -> dict:
         }
 
     if not pick:
+        bullets.append("I don't have saved data for that.")
         bullets.append(
             search.get("warning")
             or "No eligible fare observations were returned for these criteria. No price was invented."

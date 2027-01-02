@@ -78,6 +78,7 @@ def predict_fare(
     else:
         pred = sum(_tree_value(t, x) for t in model["trees"]) / len(model["trees"])
     test = metrics["test"][metrics["selected_model"]]
+    interval = predict_interval(route, airline, days_to_departure, stops, duration_minutes, dep_hour)
     return {
         "route": route,
         "airline": airline,
@@ -87,10 +88,12 @@ def predict_fare(
         "dep_hour": round(float(dep_hour), 2),
         "predicted_fare_pkr": int(round(pred)),
         "typical_error_mae_pkr": test["mae_pkr"],
+        "typical_error_note": "MAE measured on held-out fares from the time-based split (see /api/model/metrics).",
+        **interval,
         "model": model["model_type"],
         "trained_on": model.get("trained_on"),
         "notes": notes,
-        "disclaimer": "Model estimate from the 20 Dec 2026 snapshot. It is not a live quote.",
+        "disclaimer": "Model estimate from saved fare snapshots. It is not a live quote.",
     }
 
 
@@ -112,7 +115,76 @@ def model_summary() -> dict:
         "test": metrics["test"],
         "feature_importance": metrics.get("feature_importance", {}),
         "heldout_predictions": metrics.get("heldout_predictions", []),
+        "split_details": metrics.get("split_details", {}),
+        "evaluation_note": metrics.get("evaluation_note"),
+        "test_median_fare_pkr": metrics.get("test_median_fare_pkr"),
+        "train_median_fare_pkr": metrics.get("train_median_fare_pkr"),
+        "per_route": metrics.get("per_route", []),
+        "prediction_interval": metrics.get("prediction_interval", {}),
+        "forward_chaining": metrics.get("forward_chaining", []),
+        "route_grouped": metrics.get("route_grouped", {}),
+        "previous_random_split": metrics.get("previous_random_split", {}),
+        "snapshot_files": metrics.get("snapshot_files", []),
         "known_routes": metrics.get("known_routes", []),
         "known_airlines": metrics.get("known_airlines", []),
         "route_defaults": metrics.get("route_defaults", {}),
     }
+
+
+def _gb_predict(model: dict, x: list[float]) -> float:
+    return model["init_prediction"] + model["learning_rate"] * sum(_tree_value(t, x) for t in model["trees"])
+
+
+def predict_interval(
+    route: str,
+    airline: str,
+    days_to_departure: int,
+    stops: int = 0,
+    duration_minutes: float = 110,
+    dep_hour: float = 12.0,
+) -> dict:
+    """10th, 50th and 90th percentile predictions from quantile gradient boosting."""
+    model = load_model()
+    quantiles = model.get("quantiles")
+    if not quantiles:
+        return {}
+    x = _encode(model, route.upper(), airline, days_to_departure, stops, duration_minutes, dep_hour)
+    q10 = _gb_predict(quantiles["q10"], x)
+    q50 = _gb_predict(quantiles["q50"], x)
+    q90 = _gb_predict(quantiles["q90"], x)
+    low, high = min(q10, q90), max(q10, q90)
+    return {
+        "fair_low_pkr": int(round(low)),
+        "fair_median_pkr": int(round(q50)),
+        "fair_high_pkr": int(round(high)),
+        "interval_nominal_pct": 80,
+    }
+
+
+def percentile_of_price(price: float, low: float, median: float, high: float) -> int:
+    """Approximate percentile of a price from the predicted 10th, 50th and 90th percentiles (piecewise linear)."""
+    price = float(price)
+    if high <= low:
+        return 50
+    median = min(max(median, low), high)
+    if price <= low:
+        # Below the 10th percentile: scale down towards 1.
+        span = max(low - (median - low), 1.0)
+        pct = 10.0 * max(0.0, (price - span)) / max(low - span, 1.0) if price > span else 1.0
+        return int(max(1, min(10, round(pct))))
+    if price <= median:
+        pct = 10.0 + 40.0 * (price - low) / max(median - low, 1.0)
+    elif price <= high:
+        pct = 50.0 + 40.0 * (price - median) / max(high - median, 1.0)
+    else:
+        span = max(high - median, 1.0)
+        pct = 90.0 + 9.0 * min(1.0, (price - high) / span)
+    return int(max(1, min(99, round(pct))))
+
+
+def ordinal(n: int) -> str:
+    if 10 <= n % 100 <= 20:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"

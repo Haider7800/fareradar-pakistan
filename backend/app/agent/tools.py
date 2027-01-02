@@ -24,7 +24,7 @@ from app.services.ranking import (
 from app.services.surge import route_surge_curve
 from app.services.fare_history import fare_history
 from app.services.booking import with_booking, today_pk
-from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
+from app.services.fare_model import load_metrics,  ModelUnavailable, model_summary, predict_fare
 
 
 def _dump(payload: dict) -> str:
@@ -77,16 +77,21 @@ def search_domestic_fares_tool(origin: str, destination: str, days_to_departure:
         output = {"offers": [], "skipped": True, "reason": runtime.error["message"], "credits_spent": 0}
         record_step("search_domestic_fares", {"origin": origin, "destination": destination}, output, status="skipped")
         return _dump(output)
-    if runtime.budget and not runtime.budget.get("allowed", True):
+    settings_for_budget = get_settings()
+    budget_blocked = bool(runtime.budget and not runtime.budget.get("allowed", True))
+    live_budget_fallback = budget_blocked and bool(runtime.prefer_live and settings_for_budget.live_fares_enabled)
+    if budget_blocked and not live_budget_fallback:
         output = {"offers": [], "skipped": True, "reason": runtime.budget.get("reason"), "credits_spent": 0}
         runtime.error = {"code": "PROVIDER_QUOTA", "message": runtime.budget.get("reason"), "credits_spent": 0}
         record_step("search_domestic_fares", {"origin": origin, "destination": destination}, output, status="blocked")
         return _dump(output)
 
     settings = get_settings()
-    live = bool(runtime.prefer_live and settings.live_fares_enabled)
+    live = bool(runtime.prefer_live and settings.live_fares_enabled) and not live_budget_fallback
     parsed = runtime.parsed
     try:
+        if live_budget_fallback:
+            raise BudgetExceeded(runtime.budget.get("reason") or "Live search budget reached.", runtime.budget)
         if live:
             date = departure_date or parsed.get("departure_date") or ""
             if not date:
@@ -94,20 +99,44 @@ def search_domestic_fares_tool(origin: str, destination: str, days_to_departure:
                 from datetime import timedelta
 
                 date = (today_pk() + timedelta(days=days_to_departure)).isoformat()
-            reserve_credits(1, "google_flights", f"{origin}-{destination}-{date}")
+            from app.providers.serpapi import live_cache_hit
+
+            cached = live_cache_hit(origin, destination, date)
+            if not cached:
+                reserve_credits(1, "google_flights", f"{origin}-{destination}-{date}")
             result = search_live(origin, destination, date)
-            runtime.credits_spent += 1
+            if not cached and not result.get("cached"):
+                runtime.credits_spent += 1
         else:
             reserve_credits(0, "snapshot_search", f"{origin}-{destination}")
             result = search_snapshot(origin, destination, days_to_departure, departure_date or None)
-    except BudgetExceeded as exc:
-        runtime.error = {"code": "PROVIDER_QUOTA", "message": str(exc), "credits_spent": 0}
-        record_step("search_domestic_fares", {"origin": origin, "destination": destination}, runtime.error, status="blocked")
-        return _dump(runtime.error)
-    except ProviderError as exc:
-        runtime.error = {"code": exc.code, "message": exc.message, "credits_spent": runtime.credits_spent}
-        record_step("search_domestic_fares", {"origin": origin, "destination": destination}, runtime.error, status="error")
-        return _dump(runtime.error)
+    except (BudgetExceeded, ProviderError) as exc:
+        if not (live or live_budget_fallback):
+            code = "PROVIDER_QUOTA" if isinstance(exc, BudgetExceeded) else exc.code
+            runtime.error = {"code": code, "message": str(exc), "credits_spent": runtime.credits_spent}
+            record_step("search_domestic_fares", {"origin": origin, "destination": destination}, runtime.error, status="error")
+            return _dump(runtime.error)
+        # Live failed (quota, key, timeout, provider error): show the last verified saved snapshot instead of nothing.
+        code = "PROVIDER_QUOTA" if isinstance(exc, BudgetExceeded) else exc.code
+        reason, reason_ur = {
+            "PROVIDER_QUOTA": ("the live search limit is reached", "live search ki limit poori ho gayi hai"),
+            "PROVIDER_AUTH": ("the live fare service did not accept its key", "live fare service ne apni key qubool nahi ki"),
+            "PROVIDER_TIMEOUT": ("the live fare service took too long", "live fare service ne bohat waqt liya"),
+        }.get(code, ("the live fare service failed", "live fare service mein masla aaya"))
+        try:
+            result = search_snapshot(origin, destination, days_to_departure, departure_date or None)
+        except Exception:
+            runtime.error = {"code": code, "message": str(exc), "credits_spent": runtime.credits_spent}
+            record_step("search_domestic_fares", {"origin": origin, "destination": destination}, runtime.error, status="error")
+            return _dump(runtime.error)
+        label = ((result.get("freshness") or {}).get("last_verified_label")) or "saved earlier"
+        note = (
+            f"Live fares are not available right now because {reason}. "
+            f"Showing the last verified saved fares instead ({label}). Check the live price before paying. "
+            f"/ Live fares abhi nahi mil sake kyun ke {reason_ur}. Neeche aakhri verified saved fares hain ({label}). Payment se pehle live price check karein."
+        )
+        result = {**result, "warning": note, "live_fallback": {"code": code, "reason": reason}}
+        record_step("search_domestic_fares", {"origin": origin, "destination": destination, "live_fallback": code}, {"mode": "snapshot", "fallback": True})
 
     filtered = apply_filters(
         result["offers"],
@@ -276,6 +305,20 @@ def predict_fare_tool(
 ) -> str:
     """Predict a domestic economy fare in PKR with the trained gradient boosting model."""
     runtime = get_runtime()
+    known = []
+    try:
+        known = load_metrics().get("known_routes", [])
+    except ModelUnavailable:
+        known = []
+    if known and route.upper() not in known:
+        result = {
+            "route": route.upper(),
+            "no_data": True,
+            "message": f"I don't have saved data for that. The model was not trained on {route.upper()}, so no fare is estimated.",
+        }
+        runtime.prediction = result
+        record_step("predict_fare", {"route": route, "airline": airline, "days_to_departure": days_to_departure}, result, status="no_data")
+        return _dump(result)
     try:
         result = predict_fare(
             route=route,
@@ -628,7 +671,7 @@ def fog_risk_tool(origin: str, destination: str = "", date: str = "") -> str:
 
     from app.services.airports import RouteValidationError, validate_pk_route
     from app.services.booking import today_pk
-    from app.services.data_store import load_fares
+    from app.providers.snapshot import latest_fares as load_fares
     from app.services.fog_risk import annotate_offers, flight_risk
 
     runtime = get_runtime()

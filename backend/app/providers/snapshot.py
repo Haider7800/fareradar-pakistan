@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 from app.services.data_store import load_fares, snapshot_routes
 
 SNAPSHOT_WINDOWS = {
@@ -9,29 +11,69 @@ SNAPSHOT_WINDOWS = {
     28: "2027-01-17",
 }
 COLLECTION_DATE = "2026-12-20"
+STANDARD_WINDOWS = [3, 7, 14, 28]
 
 
-def nearest_window(days_to_departure: int | None, departure_date: str | None) -> tuple[int, str]:
-    if days_to_departure in SNAPSHOT_WINDOWS:
-        return days_to_departure, SNAPSHOT_WINDOWS[days_to_departure]
+def _fetched(row: dict) -> str:
+    """Collection day (PKT) of a fare row. Files of one collection are fetched minutes apart."""
+    return (row.get("fetched_at") or row["retrieved_at"])[:10]
+
+
+def latest_route_rows(origin: str, destination: str) -> list[dict]:
+    """Rows for a route from its newest collection only."""
+    rows = [row for row in load_fares() if row["origin"] == origin and row["destination"] == destination]
+    if not rows:
+        return []
+    newest = max(_fetched(row) for row in rows)
+    return [row for row in rows if _fetched(row) == newest]
+
+
+def latest_fares() -> list[dict]:
+    """All fares, keeping for each route only the rows from that route's newest collection."""
+    newest: dict[str, str] = {}
+    fares = load_fares()
+    for row in fares:
+        newest[row["route"]] = max(newest.get(row["route"], ""), _fetched(row))
+    return [row for row in fares if _fetched(row) == newest[row["route"]]]
+
+
+def route_windows(origin: str, destination: str) -> dict[int, str]:
+    """Booking windows available in the newest collection of a route -> departure date."""
+    out: dict[int, str] = {}
+    for row in latest_route_rows(origin, destination):
+        out.setdefault(int(row["days_to_departure"]), row["departure_date"])
+    return out or dict(SNAPSHOT_WINDOWS)
+
+
+def saved_departure_dates(origin: str | None = None, destination: str | None = None) -> list[str]:
+    rows = latest_route_rows(origin, destination) if origin and destination else latest_fares()
+    return sorted({row["departure_date"] for row in rows})
+
+
+def nearest_window(days_to_departure: int | None, departure_date: str | None, windows: dict[int, str] | None = None) -> tuple[int, str]:
+    windows = windows or SNAPSHOT_WINDOWS
+    if days_to_departure in windows:
+        return days_to_departure, windows[days_to_departure]
     if departure_date:
-        for window, date in SNAPSHOT_WINDOWS.items():
-            if date == departure_date:
-                return window, date
-        # Map an arbitrary requested date onto the nearest observed snapshot departure date.
-        from datetime import date
-
+        for window, day in windows.items():
+            if day == departure_date:
+                return window, day
         try:
             target = date.fromisoformat(departure_date)
         except ValueError:
             target = None
         if target:
-            best = min(
-                SNAPSHOT_WINDOWS.items(),
+            return min(
+                windows.items(),
                 key=lambda item: abs((date.fromisoformat(item[1]) - target).days),
             )
-            return best
-    return 7, SNAPSHOT_WINDOWS[7]
+    if days_to_departure is not None and windows:
+        best = min(windows.items(), key=lambda item: abs(item[0] - int(days_to_departure)))
+        return best
+    if 7 in windows:
+        return 7, windows[7]
+    first = sorted(windows.items())[0]
+    return first
 
 
 def search_snapshot(
@@ -40,14 +82,18 @@ def search_snapshot(
     days_to_departure: int | None = 7,
     departure_date: str | None = None,
 ) -> dict:
+    from app.services.freshness import annotate_freshness, search_freshness
+
     route = f"{origin}-{destination}"
-    window, matched_date = nearest_window(days_to_departure, departure_date)
-    offers = [
-        row
-        for row in load_fares()
-        if row["origin"] == origin and row["destination"] == destination and row["days_to_departure"] == window
-    ]
+    route_rows = latest_route_rows(origin, destination)
+    windows = route_windows(origin, destination)
+    window, matched_date = nearest_window(days_to_departure, departure_date, windows)
+    offers = [row for row in route_rows if int(row["days_to_departure"]) == window]
+    if offers:
+        matched_date = offers[0]["departure_date"]
+    offers = annotate_freshness(offers)
     coverage = route in snapshot_routes()
+    collected = offers[0]["retrieved_at"][:10] if offers else COLLECTION_DATE
     warning = None
     if not coverage:
         warning = (
@@ -56,18 +102,19 @@ def search_snapshot(
         )
     elif not offers:
         warning = (
-            f"The 2026-12-20 snapshot has no {route} observations at the {window}-day window "
+            f"The {collected} snapshot has no {route} observations at the {window}-day window "
             f"(matched departure date {matched_date})."
         )
     elif departure_date and departure_date != matched_date:
         warning = (
             f"Snapshot mode cannot quote {departure_date}. Results are the real observations for "
-            f"{matched_date} ({window} days before departure as of the 2026-12-20 PKT collection)."
+            f"{matched_date} ({window} days before departure as of the {collected} PKT collection)."
         )
-    return {
+    source_label = offers[0]["source_label"] if offers else "Live airline and booking partner fare search snapshot (2026-12-20 PKT)"
+    result = {
         "mode": "snapshot",
         "freshness_state": "SNAPSHOT",
-        "provider": "snapshot_2026_12_20",
+        "provider": offers[0]["provider"] if offers else "snapshot_2026_12_20",
         "origin": origin,
         "destination": destination,
         "route": route,
@@ -78,10 +125,12 @@ def search_snapshot(
         "cabin": "economy",
         "passenger_count": 1,
         "journey_scope": "ONE_WAY",
-        "source_label": "Live airline and booking partner fare search snapshot (2026-12-20 PKT)",
+        "source_label": source_label,
         "retrieved_at": offers[0]["retrieved_at"] if offers else "2026-12-20T04:30:00+05:00",
         "credits_spent": 0,
         "offers": offers,
         "coverage": coverage,
         "warning": warning,
     }
+    result["freshness"] = search_freshness(result)
+    return result

@@ -24,9 +24,9 @@ class Settings(BaseSettings):
     llm_enabled: bool = False
     llm_model: str = "gemini-2.5-flash"
     openai_model: str = "gpt-4o-mini"
-    monthly_search_budget: int = 190
-    reserved_search_credits: int = 60
-    hourly_search_limit: int = 50
+    monthly_search_budget: int = 10
+    reserved_search_credits: int = 0
+    hourly_search_limit: int = 10
     database_url: str = _default_database_url()
     default_currency: str = "PKR"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000"

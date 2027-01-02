@@ -45,6 +45,13 @@ export type Offer = {
   source_label: string;
   retrieved_at: string;
   freshness_state: string;
+  fetched_at?: string;
+  ttl_hours?: number;
+  freshness_status?: "fresh" | "stale" | "snapshot";
+  is_stale?: boolean;
+  age_days?: number | null;
+  last_verified_label?: string;
+  freshness_note?: string;
   cost_score?: number;
   norm_price?: number;
   norm_duration?: number;
@@ -126,7 +133,9 @@ export type SearchResponse = {
     warning?: string | null;
     offers: Offer[];
     eligible_offer_count?: number;
+    freshness?: import("./VerdictPanel").Freshness;
   };
+  verdict?: import("./VerdictPanel").Verdict | null;
   ranking?: {
     pick: Offer | null;
     cheapest: Offer | null;
@@ -196,6 +205,7 @@ export type Meta = {
     fare_rows: number;
     fare_routes: string[];
     snapshot_collected_at: string;
+    latest_snapshot_date?: string;
     movements_records: number;
   };
   budget: {

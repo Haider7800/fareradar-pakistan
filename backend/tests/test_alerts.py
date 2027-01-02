@@ -35,43 +35,46 @@ def check(*items):
 
 
 def recorded(days):
+    from app.providers.snapshot import latest_route_rows
+
     return [
         f["price_pkr"]
-        for f in load_fares()
-        if f["origin"] == "KHI" and f["destination"] == "LHE" and f["departure_date"] in days
+        for f in latest_route_rows("KHI", "LHE")
+        if f["departure_date"] in days
     ]
 
 
 def test_alert_below_and_above_target_use_recorded_fares():
-    fare = min(recorded(["2027-01-03"]))
+    fare = min(recorded(["2027-01-05"]))
     body = check(
-        alert(fare + 1000, id="below", departure_date="2027-01-03"),
-        alert(fare - 1000, id="watching", date_from="2027-01-03"),
-        alert(fare, id="equal", date_from="2027-01-03", date_to="2027-01-03"),
+        alert(fare + 1000, id="below", departure_date="2027-01-05"),
+        alert(fare - 1000, id="watching", date_from="2027-01-05"),
+        alert(fare, id="equal", date_from="2027-01-05", date_to="2027-01-05"),
     )
     below, watching, equal = body["results"]
     assert body["mode"] == "snapshot"
     assert body["credits_spent"] == 0
     assert [r["id"] for r in body["results"]] == ["below", "watching", "equal"]
-    assert fare == 26253
+    assert fare == 22460
     assert below["status"] == "below_target"
-    assert below["message"] == "Below target now: PKR 26,253 on PIA, 2027-01-03"
+    assert below["message"].startswith("Below target now: PKR 22,460 on ")
+    assert below["message"].endswith(", 2027-01-05")
     assert below["cheapest"]["booking"]["url"].startswith("https://")
     assert watching["status"] == "watching"
-    assert watching["message"] == "Watching: cheapest is PKR 26,253, PKR 1,000 above your target"
+    assert watching["message"] == "Watching: cheapest is PKR 22,460, PKR 1,000 above your target"
     assert equal["status"] == "watching"
     assert all(r["cheapest"]["price_pkr"] == fare for r in body["results"])
 
 
 def test_alert_any_date_and_inclusive_range_skip_past_flights():
     any_date = check(alert())["results"][0]
-    days = ["2027-01-03", "2027-01-17"]
+    days = ["2027-01-05", "2027-01-09", "2027-01-16", "2027-01-30"]
     assert any_date["dates_checked"] == days
     assert any_date["cheapest"]["price_pkr"] == min(recorded(days))
 
-    ranged = check(alert(date_from="2026-12-23", date_to="2027-01-03"))["results"][0]
-    assert ranged["dates_checked"] == ["2027-01-03"]
-    assert ranged["cheapest"]["price_pkr"] == min(recorded(["2027-01-03"]))
+    ranged = check(alert(date_from="2026-12-23", date_to="2027-01-05"))["results"][0]
+    assert ranged["dates_checked"] == ["2027-01-05"]
+    assert ranged["cheapest"]["price_pkr"] == min(recorded(["2027-01-05"]))
 
 
 @pytest.mark.parametrize("extra", [
@@ -171,9 +174,12 @@ def test_live_alert_errors_and_limits(live, monkeypatch):
         raise ProviderError("PROVIDER_ERROR", "SerpApi request failed.")
 
     monkeypatch.setattr(alerts, "search_live", fail)
+    # v2: when the live provider fails, the alert falls back to the last verified saved fares.
     failed = check(alert())["results"][0]
-    assert failed["status"] == "error"
-    assert failed["cheapest"] is None
+    assert failed["status"] != "error"
+    assert failed["mode"] == "snapshot"
+    assert failed["live_fallback"] is True
+    assert "last verified saved fares" in failed["message"]
 
     from app.services.budget import BudgetExceeded
 
@@ -182,14 +188,15 @@ def test_live_alert_errors_and_limits(live, monkeypatch):
 
     monkeypatch.setattr(alerts, "reserve_credits", no_budget)
     limited = check(alert())
-    assert limited["results"][0]["status"] == "error"
+    assert limited["results"][0]["status"] != "error"
+    assert limited["results"][0]["mode"] == "snapshot"
     assert limited["credits_spent"] == 0
 
 
 @pytest.mark.parametrize("query,status", [
     ("tell me if KHI to LHE drops below 20000", "watching"),
-    ("Notify me when Karachi to Lahore goes under PKR 27k on 2027-01-03", "below_target"),
-    ("Alert me if Karachi to Lahore falls below 27,000 between 2027-01-02 and 2027-01-04", "below_target"),
+    ("Notify me when Karachi to Lahore goes under PKR 27k on 2027-01-05", "below_target"),
+    ("Alert me if Karachi to Lahore falls below 27,000 between 2027-01-04 and 2027-01-06", "below_target"),
 ])
 def test_agent_answers_price_alert_questions_without_llm(query, status):
     response = client.post("/api/agent/query", json={"query": query})
@@ -203,7 +210,7 @@ def test_agent_answers_price_alert_questions_without_llm(query, status):
     assert body["credits_spent"] == 0
     assert body["booking_answer"] is None
     if status == "below_target":
-        assert body["price_alert"]["cheapest"]["price_pkr"] == min(recorded(["2027-01-03"]))
+        assert body["price_alert"]["cheapest"]["price_pkr"] == min(recorded(["2027-01-05"]))
 
 
 def test_price_alert_tool_is_registered_and_invokable():
@@ -220,12 +227,12 @@ def test_price_alert_tool_is_registered_and_invokable():
             "origin": "Karachi",
             "destination": "Lahore",
             "target_price_pkr": 27000,
-            "date_from": "2027-01-03",
+            "date_from": "2027-01-05",
         }))
     finally:
         reset_runtime(token)
     assert output["status"] == "below_target"
-    assert output["cheapest"]["price_pkr"] == min(recorded(["2027-01-03"]))
+    assert output["cheapest"]["price_pkr"] == min(recorded(["2027-01-05"]))
     assert output["cheapest"]["booking_url"].startswith("https://")
 
 

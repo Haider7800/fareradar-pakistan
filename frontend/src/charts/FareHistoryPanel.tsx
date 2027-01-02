@@ -57,6 +57,14 @@ type Metrics = {
   heldout_predictions: { route: string; airline: string; actual_pkr: number; predicted_pkr: number }[];
   known_routes: string[];
   known_airlines: string[];
+  evaluation_note?: string;
+  test_median_fare_pkr?: number;
+  per_route?: Record<string, any>[];
+  prediction_interval?: Record<string, any>;
+  forward_chaining?: Record<string, any>[];
+  route_grouped?: Record<string, any>;
+  previous_random_split?: Record<string, any>;
+  split_details?: { split_key: string };
 };
 
 const HIGH = "#ffc27d";
@@ -66,9 +74,10 @@ const MID = "#a9c7ff";
 const MODEL_LABELS: Record<string, string> = {
   baseline_global_median: "Baseline: overall median",
   baseline_route_median: "Baseline: route median",
+  baseline_route_window_median: "Baseline: route + booking-window median",
   ridge_regression: "Ridge regression",
   random_forest: "Random forest",
-  gradient_boosting: "Gradient boosting (selected)",
+  gradient_boosting: "Gradient boosting",
 };
 
 export default function FareHistoryPanel() {
@@ -117,7 +126,7 @@ export default function FareHistoryPanel() {
   );
 
   const metricRows = metrics
-    ? ["baseline_global_median", "baseline_route_median", "ridge_regression", "random_forest", "gradient_boosting"]
+    ? ["baseline_global_median", "baseline_route_median", "baseline_route_window_median", "ridge_regression", "random_forest", "gradient_boosting"]
         .filter((k) => metrics.test[k])
         .map((k) => ({ name: MODEL_LABELS[k] ?? k, key: k, ...metrics.test[k] }))
     : [];
@@ -227,8 +236,15 @@ export default function FareHistoryPanel() {
         {metrics && (
           <>
             <p className="muted text-sm mt-2">
-              Trained on {metrics.rows_total} real fare observations from the 20 Dec 2026 snapshot. {metrics.split}. Selected model: {metrics.model_type}, chosen by lowest 5-fold cross-validation error on the training data.
+              Trained on {metrics.rows_total} real fare observations. {metrics.split}. Selected model: {metrics.model_type}, chosen by lowest 5-fold cross-validation error on the training data. Served models are refitted on all rows after evaluation.
             </p>
+            {metrics.evaluation_note && <p className="notice-text text-sm mt-2" data-testid="evaluation-note">{metrics.evaluation_note}</p>}
+            <div className="summary-grid mt-3">
+              <div className="kpi"><div className="text-xs muted">Training fares</div><div className="text-xl">{metrics.rows_train}</div></div>
+              <div className="kpi"><div className="text-xs muted">Test fares</div><div className="text-xl">{metrics.rows_test}</div></div>
+              <div className="kpi"><div className="text-xs muted">Median fare in test set</div><div className="text-xl">{metrics.test_median_fare_pkr ? pkr(metrics.test_median_fare_pkr) : "n/a"}</div></div>
+              <div className="kpi"><div className="text-xs muted">80% interval coverage on test</div><div className="text-xl">{metrics.prediction_interval?.empirical_coverage_pct ?? "n/a"}%</div></div>
+            </div>
             <div className="grid lg:grid-cols-2 gap-5 mt-4">
               <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -259,7 +275,7 @@ export default function FareHistoryPanel() {
                   <tbody>
                     {metricRows.map((m) => (
                       <tr key={m.key} className={m.key === metrics.selected_model ? "text-[var(--emerald)]" : ""}>
-                        <td className="py-1.5">{m.name}</td>
+                        <td className="py-1.5">{m.name}{m.key === metrics.selected_model ? " (selected)" : ""}</td>
                         <td>{pkr(m.mae_pkr)}</td>
                         <td>{pkr(m.rmse_pkr)}</td>
                         <td>{m.r2.toFixed(3)}</td>
@@ -271,6 +287,59 @@ export default function FareHistoryPanel() {
                 <p className="muted text-xs mt-2">All numbers are on the held-out test set ({metrics.rows_test} fares the model never saw during training). MAE = average absolute error in PKR. Lower is better.</p>
               </div>
             </div>
+
+            {metrics.per_route && metrics.per_route.length > 0 && (
+              <div className="mt-5 overflow-auto" data-testid="per-route-table">
+                <h3 className="text-lg">Error by route on the test set</h3>
+                <table className="w-full text-sm mt-2">
+                  <thead className="muted text-left">
+                    <tr>
+                      <th className="py-2">Route</th>
+                      <th>Test fares</th>
+                      <th>Median fare</th>
+                      <th>Model MAE</th>
+                      <th>Route median MAE</th>
+                      <th>Route + window median MAE</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {metrics.per_route.map((r) => (
+                      <tr key={r.route}>
+                        <td className="py-1.5">{r.route}</td>
+                        <td>{r.n_test}</td>
+                        <td>{pkr(r.median_fare_pkr)}</td>
+                        <td>{pkr(r["mae_" + metrics.selected_model + "_pkr"])}</td>
+                        <td>{pkr(r.mae_baseline_route_median_pkr)}</td>
+                        <td>{pkr(r.mae_baseline_route_window_median_pkr)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {metrics.prediction_interval && (
+              <div className="mt-5" data-testid="interval-coverage">
+                <h3 className="text-lg">Prediction interval (10th to 90th percentile)</h3>
+                <p className="muted text-sm mt-1">
+                  Quantile gradient boosting gives a fair range. On the {metrics.prediction_interval.n_test} held-out test fares, {metrics.prediction_interval.empirical_coverage_pct}% fell inside the 80% range
+                  ({metrics.prediction_interval.below_interval_pct}% below it, {metrics.prediction_interval.above_interval_pct}% above it). Median range width: {pkr(metrics.prediction_interval.median_interval_width_pkr)}.
+                  {metrics.prediction_interval.empirical_coverage_pct < 70 ? " Coverage is well below 80%, so the range is a rough guide, not a guarantee." : ""}
+                </p>
+              </div>
+            )}
+            {metrics.previous_random_split?.test && (
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm">Old random-split result (kept for comparison only)</summary>
+                <p className="muted text-sm mt-2">
+                  {metrics.previous_random_split.split}. Gradient boosting MAE {pkr(metrics.previous_random_split.test.gradient_boosting.mae_pkr)}, random forest MAE {pkr(metrics.previous_random_split.test.random_forest.mae_pkr)}. {metrics.previous_random_split.note}
+                </p>
+              </details>
+            )}
+            {metrics.route_grouped && (
+              <p className="muted text-xs mt-3">
+                Route-grouped check ({metrics.route_grouped.method}): gradient boosting MAE {pkr(metrics.route_grouped.gradient_boosting_mae_pkr)}, random forest MAE {pkr(metrics.route_grouped.random_forest_mae_pkr)}, overall-median baseline {pkr(metrics.route_grouped.baseline_global_median_mae_pkr)}.
+              </p>
+            )}
 
             <div className="grid lg:grid-cols-2 gap-5 mt-5">
               <div>
@@ -341,7 +410,7 @@ export default function FareHistoryPanel() {
                 <div className="kpi mt-3">
                   <div className="text-xs muted">Predicted economy fare · {prediction.route} · {prediction.airline} · {prediction.days_to_departure} days out · {prediction.stops} stop(s)</div>
                   <div className="text-2xl text-[var(--emerald)]">{pkr(prediction.predicted_fare_pkr)}</div>
-                  <div className="text-xs muted mt-1">Typical error on held-out fares: ±{pkr(prediction.typical_error_mae_pkr)}. {prediction.disclaimer}</div>
+                  <div className="text-xs muted mt-1">{prediction.fair_low_pkr ? "Fair range " + pkr(prediction.fair_low_pkr) + " to " + pkr(prediction.fair_high_pkr) + " (80% interval). " : ""}Typical error on held-out fares: ±{pkr(prediction.typical_error_mae_pkr)}. {prediction.disclaimer}</div>
                   {(prediction.notes ?? []).map((n: string) => <div key={n} className="text-xs muted">{n}</div>)}
                 </div>
               )}

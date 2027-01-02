@@ -1,5 +1,11 @@
 from datetime import date
-from fastapi import APIRouter, HTTPException, Query
+import json
+import logging
+from datetime import datetime, timezone
+from urllib.parse import urlparse
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 
 from app.agent.orchestrator import run_agent
 from app.core.config import get_settings
@@ -24,13 +30,40 @@ from app.services.ranking import (
 )
 from app.services.surge import all_route_surge_kpis, route_surge_curve
 from app.services.fare_history import fare_history
-from app.services.booking import BookingError, lookup_booking
+from app.services.booking import BookingError, lookup_booking, today_pk
 from app.services.alerts import AlertCheckRequest, check_alerts
 from app.services.fare_model import ModelUnavailable, model_summary, predict_fare
 from app.services.ground import GroundRouteError, compare_modes, ground_coverage, search_ground
 from app.services.holidays import holiday_calendar
 from app.services.fair_price import fair_price_verdict
 from app.services.fog_risk import THRESHOLDS, annotate_offers, flight_risk
+from app.services.freshness import annotate_freshness, search_freshness
+from app.services.verdict import build_verdict
+
+
+def _decorate(result: dict) -> dict:
+    """Add per-fare freshness, a search freshness summary and the verdict panel data."""
+    search = result.get("search") or {}
+    if search:
+        offers = annotate_freshness(search.get("offers") or [])
+        search["offers"] = offers
+        if "freshness" not in search:
+            search["freshness"] = search_freshness(search)
+        ranking = result.get("ranking") or {}
+        if ranking:
+            by_id = {o.get("offer_id"): o for o in offers}
+            for key in ("pick", "cheapest", "fastest"):
+                item = ranking.get(key)
+                if item and item.get("offer_id") in by_id:
+                    ranking[key] = {**item, **{k: v for k, v in by_id[item["offer_id"]].items() if k not in item or k in ("fog_risk",)}}
+            if ranking.get("ranked"):
+                ranking["ranked"] = [
+                    {**o, **{k: v for k, v in by_id.get(o.get("offer_id"), {}).items() if k not in o or k == "fog_risk"}}
+                    for o in ranking["ranked"]
+                ]
+        result["verdict"] = build_verdict(search, ranking)
+    return result
+
 
 router = APIRouter(prefix="/api")
 
@@ -99,8 +132,8 @@ def corridors():
         "snapshot_routes": snapshot_routes(),
         "surge": all_route_surge_kpis(),
         "lowest_fares": corridor_lowest_fares(),
-        "source_label": "Live airline and booking partner fare search snapshot (2026-12-20 PKT)",
-        "retrieved_at": "2026-12-20T04:30:00+05:00",
+        "source_label": "Saved fare snapshots (newest collection per route). See lowest_fares for each route's source.",
+        "retrieved_at": max((str(r.get("fetched_at") or r.get("retrieved_at") or "") for r in corridor_lowest_fares()), default="2026-12-20T04:30:00+05:00"),
     }
 
 
@@ -124,7 +157,10 @@ def analytics_caa():
 
 @router.get("/fares/snapshot")
 def snapshot_fares(route: str | None = None, days_to_departure: int | None = None):
-    rows = load_fares()
+    from app.providers.snapshot import latest_fares
+
+    # Only the newest collection of each route, so old and new snapshots are not mixed.
+    rows = latest_fares()
     if route:
         rows = [row for row in rows if row["route"] == route.upper()]
     if days_to_departure:
@@ -132,9 +168,16 @@ def snapshot_fares(route: str | None = None, days_to_departure: int | None = Non
     return {
         "count": len(rows),
         "currency": "PKR",
-        "source_label": "Live airline and booking partner fare search snapshot (2026-12-20 PKT)",
-        "retrieved_at": "2026-12-20T04:30:00+05:00",
-        "offers": rows,
+        "source_label": "; ".join(sorted({row.get("source_label") or "" for row in rows} - {""})) or "No saved fares",
+        "retrieved_at": max((row.get("fetched_at") or row["retrieved_at"] for row in rows), default="2026-12-20T04:30:00+05:00"),
+        "offers": annotate_freshness(rows),
+        "windows": sorted(
+            [
+                {"days": d, "date": min(r["departure_date"] for r in rows if int(r["days_to_departure"]) == d)}
+                for d in {int(r["days_to_departure"]) for r in rows}
+            ],
+            key=lambda item: item["days"],
+        ),
     }
 
 
@@ -150,6 +193,17 @@ def create_search(payload: SearchRequest):
             detail={"code": exc.code, "message": exc.message, "details": exc.details, "credits_spent": 0},
         )
 
+    if payload.departure_date:
+        try:
+            requested = date.fromisoformat(payload.departure_date)
+        except ValueError:
+            raise HTTPException(status_code=422, detail={"code": "BAD_DATE", "message": "Please enter the date as YYYY-MM-DD. / Date YYYY-MM-DD mein likhein.", "credits_spent": 0})
+        if requested < today_pk():
+            raise HTTPException(status_code=422, detail={"code": "PAST_DATE", "message": "That date has already passed. Please choose today or a later date. / Yeh date guzar chuki hai. Aaj ya baad ki date chunein.", "credits_spent": 0})
+        if (requested - today_pk()).days > 330:
+            raise HTTPException(status_code=422, detail={"code": "DATE_TOO_FAR", "message": "Please choose a date within the next 11 months. / Agle 11 mahine ke andar ki date chunein.", "credits_spent": 0})
+    if payload.days_to_departure is not None and not 0 <= payload.days_to_departure <= 330:
+        raise HTTPException(status_code=422, detail={"code": "BAD_WINDOW", "message": "Days before departure must be between 0 and 330. / Departure se pehle ke din 0 se 330 ke darmiyan hone chahiye.", "credits_spent": 0})
     result = run_agent(
         query=f"{origin} to {destination} {payload.days_to_departure or 7} days out",
         price_weight=payload.price_weight,
@@ -175,7 +229,7 @@ def create_search(payload: SearchRequest):
     if ranking.get("ranked"):
         fog_by_id = {o.get("offer_id"): o.get("fog_risk") for o in offers}
         ranking["ranked"] = [{**o, "fog_risk": fog_by_id.get(o.get("offer_id"))} for o in ranking["ranked"]]
-    return {
+    return _decorate({
         **result,
         "distribution": dist,
         "deal_band": deal_band(pick["price_pkr"], dist) if pick and dist else None,
@@ -184,7 +238,7 @@ def create_search(payload: SearchRequest):
         "movements": route_movements(origin, destination),
         "pareto": pareto_frontier(offers),
         "weights": normalize_weights(payload.price_weight, payload.duration_weight, payload.stops_weight),
-    }
+    })
 
 
 @router.post("/agent/query")
@@ -208,7 +262,7 @@ def agent_query(payload: AgentRequest):
     dist = price_distribution(offers)
     ranking = result.get("ranking") or {}
     pick = ranking.get("pick")
-    return {
+    return _decorate({
         **result,
         "distribution": dist,
         "deal_band": deal_band(pick["price_pkr"], dist) if pick and dist else None,
@@ -216,7 +270,7 @@ def agent_query(payload: AgentRequest):
         "nonstop_premium": nonstop_premium(offers),
         "movements": route_movements(parsed.get("origin") or "", parsed.get("destination") or "") if parsed.get("origin") else None,
         "pareto": pareto_frontier(offers) if offers else [],
-    }
+    })
 
 
 @router.get("/fares/booking")
@@ -374,7 +428,7 @@ def fog_risk(
 @router.get("/weather/fog-risk/route")
 def fog_risk_route(origin: str = Query(min_length=3, max_length=3), destination: str = Query(min_length=3, max_length=3), date: str | None = None):
     """Fog and smog risk for each saved flight on a route and date."""
-    from app.services.data_store import load_fares
+    from app.providers.snapshot import latest_fares as load_fares
     try:
         validate_pk_route(origin.upper(), destination.upper())
     except RouteValidationError as exc:
@@ -431,3 +485,44 @@ def fair_price(payload: dict):
         duration_minutes=float(duration) if duration is not None else None,
         dep_hour=float(dep_hour) if dep_hour is not None else 12.0,
     )
+
+
+clickout_logger = logging.getLogger("fareradar.clickout")
+
+
+class ClickoutEvent(BaseModel):
+    route: str = Field(min_length=7, max_length=7, pattern=r"^[A-Za-z]{3}-[A-Za-z]{3}$")
+    operator: str = Field(default="", max_length=80)
+    price_pkr: float | None = Field(default=None, ge=0, le=10_000_000)
+    mode: str = Field(default="flight", pattern=r"^(flight|bus|train|compare)$")
+    target_url: str | None = Field(default=None, max_length=2000)
+    target_domain: str | None = Field(default=None, max_length=200)
+    placement: str | None = Field(default=None, max_length=40)
+
+
+@router.post("/clickout", status_code=202)
+async def clickout(request: Request):
+    """Record an anonymous Book click. No IP, cookie, user agent or other personal data is stored."""
+    try:
+        raw = await request.body()
+        payload = ClickoutEvent.model_validate_json(raw or b"{}")
+    except Exception:
+        raise HTTPException(status_code=422, detail={"code": "BAD_CLICKOUT", "message": "Invalid clickout event."})
+    domain = (payload.target_domain or "").lower().strip()
+    if payload.target_url:
+        domain = (urlparse(payload.target_url).hostname or domain).lower()
+    domain = "".join(c for c in domain if c.isalnum() or c in ".-")[:200]
+    event = {
+        "event": "clickout",
+        "route": payload.route.upper(),
+        "operator": payload.operator.strip()[:80],
+        "price_pkr": int(payload.price_pkr) if payload.price_pkr is not None else None,
+        "mode": payload.mode,
+        "target_domain": domain or None,
+        "placement": payload.placement,
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    # Structured JSON line: appears in Vercel function logs (Logs tab, filter "clickout").
+    clickout_logger.info(json.dumps(event, separators=(",", ":")))
+    print(json.dumps(event, separators=(",", ":")), flush=True)
+    return {"status": "recorded", "stored": "function_logs"}

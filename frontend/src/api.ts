@@ -4,7 +4,11 @@ async function readJson<T>(response: Response): Promise<T> {
   const body = await response.json();
   if (!response.ok) {
     const detail = body?.detail;
-    const message = typeof detail === "string" ? detail : detail?.message || "Request failed";
+    const message = typeof detail === "string"
+      ? detail
+      : Array.isArray(detail)
+        ? "Please check the airports and date, then try again. / Airports aur date check kar ke dobara koshish karein."
+        : detail?.message || "Something went wrong. Please try again. / Kuch masla ho gaya. Dobara koshish karein.";
     throw new Error(message);
   }
   return body as T;

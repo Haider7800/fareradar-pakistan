@@ -14,6 +14,7 @@ import PriceAlerts, { AgentAlertAnswer, SAVE_AGENT_ALERT } from "./PriceAlerts";
 import GroundTravel, { ModeSwitch } from "./GroundTravel";
 import HolidayCalendar from "./HolidayCalendar";
 import FairPrice from "./FairPrice";
+import VerdictPanel, { StaleBanner } from "./VerdictPanel";
 import type { TravelMode } from "./GroundTravel";
 import type { AlertResult } from "./PriceAlerts";
 import type { Airport, CorridorKpi, Meta, Offer, SearchResponse, SurgeCurve } from "./types";
@@ -33,6 +34,7 @@ export default function App() {
   const [origin, setOrigin] = useState("KHI");
   const [destination, setDestination] = useState("LHE");
   const [windowDays, setWindowDays] = useState(initialBookingWindow);
+  const [savedWindows, setSavedWindows] = useState(SNAPSHOT_DATES);
   const [useLive, setUseLive] = useState(false);
   const [liveDate, setLiveDate] = useState(() => pakistanDate(7));
   const [query, setQuery] = useState("cheapest ticket Karachi to Lahore");
@@ -48,6 +50,17 @@ export default function App() {
 
   const selectedRoute = `${origin}-${destination}`;
   const offers = result?.search?.offers ?? [];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/fares/snapshot?route=" + encodeURIComponent(origin + "-" + destination), { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (body?.windows?.length) setSavedWindows(body.windows);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [origin, destination]);
 
   useEffect(() => {
     Promise.all([fetchMeta(), fetchAirports(), fetchCorridors(), fetchCaa()])
@@ -83,6 +96,10 @@ export default function App() {
   }, [weights.price, weights.duration, weights.stops, hourlyRate, offers]);
 
   async function runSearch(nextOrigin = origin, nextDestination = destination, nextWindow = windowDays, snapshotOnly = false) {
+    if (nextOrigin === nextDestination) {
+      setError("Origin and destination are the same. Please choose two different cities. / Rawangi aur manzil ek hi hain. Do mukhtalif shehar chunein.");
+      return;
+    }
     setAskedAgent(false);
     setShowAll(false);
     setLoading(true);
@@ -313,7 +330,7 @@ export default function App() {
                   <span>Domestic flights</span>
                 </div>
                 <span className="search-source">
-                  {useLive && meta?.mode === "live" ? "Live Google Flights fares" : "Saved fares · 20 Dec 2026 PKT"}
+                  {useLive && meta?.mode === "live" ? "Live Google Flights fares" : "Saved fares · newest snapshot " + (meta?.inventory.latest_snapshot_date ?? "2026-12-20") + " PKT"}
                 </span>
               </div>
               <div className="search-fields">
@@ -344,8 +361,8 @@ export default function App() {
                   <label className="search-field">
                     <span>Depart</span>
                     <select value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))} aria-label="Booking window">
-                      {[...SNAPSHOT_DATES].map((d) => (
-                        <option key={d.days} value={d.days}>{shortDate(d.date)}{d.date < pakistanDate() ? " (past)" : ""}</option>
+                      {[...savedWindows].sort((a, b) => a.days - b.days).map((d) => (
+                        <option key={d.days} value={d.days}>{shortDate(d.date)} · {d.days} days out{d.date < pakistanDate() ? " (past)" : ""}</option>
                       ))}
                     </select>
                     <small>{windowDays}-day booking window</small>
@@ -464,6 +481,15 @@ export default function App() {
                 {loading && <span className="loading-label" role="status"><span className="status-dot" /> Scanning fares…</span>}
               </div>
 
+              {travelMode === "flights" && result?.search && offers.length === 0 && !loading && (
+                <div className="panel empty-state" role="status">
+                  <h3>No saved fares for this route and date</h3>
+                  <p>We do not have saved fares for {cityName(result.search.origin)} to {cityName(result.search.destination)} on this date, and we will not guess a price. Try Karachi, Lahore or Islamabad, or check the airline website.</p>
+                  <p className="muted">Is route aur date ke liye hamare paas saved fares nahi hain, aur hum price ka andaza nahi lagate. Karachi, Lahore ya Islamabad try karein, ya airline ki website dekhein.</p>
+                </div>
+              )}
+              {travelMode === "flights" && result?.verdict && <VerdictPanel verdict={result.verdict} />}
+              {travelMode === "flights" && !result?.verdict && <StaleBanner freshness={result?.search?.freshness} />}
               {lowest && travelMode === "flights" && <LowestFareCard offer={lowest} airports={airports} travellers={travellers} />}
               {travelMode === "flights" && <FairPrice offer={lowest ?? null} airports={airports} />}
 
@@ -574,7 +600,7 @@ export default function App() {
                     <td>{pkr(offer.price_pkr)}</td>
                     <td>{offer.cost_score?.toFixed(3) ?? "—"}</td>
                     <td className="muted">
-                      {offer.freshness_state} · {offer.retrieved_at}
+                      {offer.last_verified_label ?? offer.freshness_state} · {offer.source_label}
                       {offer.booking && !offer.booking.price_label.startsWith("Live") && (
                         <div className="text-xs mt-1">{offer.booking.price_label}</div>
                       )}
@@ -590,6 +616,12 @@ export default function App() {
               </section>
             </div>
 
+            <details className="why-details flight-only" id="why-details">
+            <summary className="why-summary">
+              <span className="eyebrow">Why</span>
+              <span className="why-title">Why these fares: charts and details</span>
+              <span className="muted text-sm">Advance-booking curve, price vs time, airline spread, deal radar and map</span>
+            </summary>
             <div className="section-head analytics-heading flight-only">
               <div>
                 <p className="eyebrow">Behind the price</p>
@@ -667,6 +699,7 @@ export default function App() {
 
 
             <HistoryPreview onOpen={() => changeTab("history")} />
+            </details>
 
                       <section className="panel p-5 md:p-6" id="agent-trace">
             <p className="text-xs tracking-[0.22em] uppercase text-[var(--cyan)]">Visible agent reasoning trace</p>
@@ -702,7 +735,7 @@ export default function App() {
             </div>
           </div>
           <p className="muted text-xs footer-sources">
-            Snapshot mode uses 258 live-collected economy fares from 20 Dec 2026 PKT. No fare is invented; live prices may differ.
+            Snapshot mode uses real saved economy fares from 20 Dec 2026 PKT plus newer dated snapshots (newest {meta?.inventory.latest_snapshot_date ?? "2026-12-20"} PKT). No fare is invented; live prices may differ.
             Sources: OurAirports (public domain), 20 Dec 2026 PKT fare snapshot, Pakistan Bureau of Statistics Monthly Bulletin of Statistics (air fare per km), Pakistan CAA via Open Data Pakistan (CC BY), OpenFlights (ODbL).
             Lowest returned fare is not a guaranteed cheapest ticket. Verify the final price with the seller.
           </p>

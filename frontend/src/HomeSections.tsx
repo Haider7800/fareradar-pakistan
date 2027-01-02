@@ -27,7 +27,7 @@ type Props = {
 };
 
 export function FareCalendar({ origin, destination, windowDays, loading, onSelect }: Props) {
-  const [data, setData] = useState<{ route: string; offers: Offer[] } | null>(null);
+  const [data, setData] = useState<{ route: string; offers: Offer[]; windows?: { days: number; date: string }[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [allDays, setAllDays] = useState(false);
   const route = origin + "-" + destination;
@@ -40,7 +40,7 @@ export function FareCalendar({ origin, destination, windowDays, loading, onSelec
         if (!r.ok) throw new Error("Snapshot unavailable");
         return r.json();
       })
-      .then((body) => setData({ route, offers: body.offers ?? [] }))
+      .then((body) => setData({ route, offers: body.offers ?? [], windows: body.windows ?? [] }))
       .catch((err) => {
         if (err.name !== "AbortError") {
           setFailed(true);
@@ -51,6 +51,7 @@ export function FareCalendar({ origin, destination, windowDays, loading, onSelec
   }, [route]);
 
   const ready = data?.route === route;
+  const savedDates = ready && data?.windows?.length ? [...data.windows].sort((a, b) => a.date.localeCompare(b.date)) : SNAPSHOT_DATES;
   const days = useMemo(() => {
     const byDate = new Map<string, { price: number; count: number }>();
     if (ready && data) {
@@ -65,19 +66,19 @@ export function FareCalendar({ origin, destination, windowDays, loading, onSelec
     }
     const dates: string[] = [];
     if (allDays) {
-      const start = new Date(SNAPSHOT_DATES[0].date + "T00:00:00Z");
-      const end = new Date(SNAPSHOT_DATES[SNAPSHOT_DATES.length - 1].date + "T00:00:00Z");
+      const start = new Date(savedDates[0].date + "T00:00:00Z");
+      const end = new Date(savedDates[savedDates.length - 1].date + "T00:00:00Z");
       for (const d = start; d <= end; d.setUTCDate(d.getUTCDate() + 1)) dates.push(d.toISOString().slice(0, 10));
     } else {
-      dates.push(...SNAPSHOT_DATES.map((d) => d.date));
+      dates.push(...savedDates.map((d) => d.date));
     }
     return dates.map((date) => ({
       date,
-      window: SNAPSHOT_DATES.find((d) => d.date === date)?.days,
+      window: savedDates.find((d) => d.date === date)?.days,
       price: byDate.get(date)?.price ?? null,
       count: byDate.get(date)?.count ?? 0,
     }));
-  }, [data, ready, allDays]);
+  }, [data, ready, allDays, savedDates]);
 
   const prices = days.filter((d) => d.price !== null).map((d) => d.price as number);
   const min = prices.length ? Math.min(...prices) : null;

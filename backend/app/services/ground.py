@@ -5,7 +5,7 @@ from functools import lru_cache
 
 from app.core.config import DATA_DIR
 from app.services.booking import today_pk, with_booking
-from app.services.data_store import load_fares
+from app.providers.snapshot import latest_fares as load_fares
 
 SNAPSHOT_FILE = "ground_fares_snapshot.json"
 CHECK = "Check on operator site"

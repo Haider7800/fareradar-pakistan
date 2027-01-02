@@ -93,8 +93,14 @@ def airport_index() -> dict[str, dict]:
 
 @lru_cache
 def load_fares() -> list[dict]:
+    """Base 20 Dec 2026 snapshot plus any immutable collected snapshots under data/snapshots/."""
+    from app.services.freshness import load_collected_snapshots
+
     offers = []
-    for idx, raw in enumerate(_read_csv("pk_domestic_fares_live_2026_12_20.csv"), start=1):
+    rows = list(_read_csv("pk_domestic_fares_live_2026_12_20.csv"))
+    for extra in load_collected_snapshots():
+        rows.append({k: str(v) for k, v in extra.items()})
+    for idx, raw in enumerate(rows, start=1):
         price = int(raw["price_pkr"])
         duration = int(raw["duration_minutes"])
         stops = int(raw["stops"])
@@ -122,10 +128,12 @@ def load_fares() -> list[dict]:
                 "currency": raw["currency"],
                 "cabin": raw["cabin"],
                 "source": raw["source"],
-                "source_label": "Live airline and booking partner fare search snapshot (2026-12-20 PKT)",
+                "source_label": f"{raw['source']} snapshot collected {raw['collected_at_pkt'][:10]} PKT" if raw.get("snapshot_file") else "Live airline and booking partner fare search snapshot (2026-12-20 PKT)",
                 "retrieved_at": raw["collected_at_pkt"],
+                "fetched_at": raw["collected_at_pkt"],
                 "freshness_state": "SNAPSHOT",
-                "provider": "snapshot_2026_12_20",
+                "provider": "snapshot_collected" if raw.get("snapshot_file") else "snapshot_2026_12_20",
+                "snapshot_file": raw.get("snapshot_file") or "data/pk_domestic_fares_live_2026_12_20.csv",
                 "journey_scope": "ONE_WAY",
                 "passenger_count": 1,
                 "amount_scope": "PER_TRAVELER",
@@ -222,6 +230,7 @@ def data_inventory() -> dict:
         "fare_airlines": sorted({row["airline"] for row in fares}),
         "booking_windows": sorted({row["days_to_departure"] for row in fares}),
         "snapshot_collected_at": fares[0]["retrieved_at"] if fares else None,
+        "latest_snapshot_date": max((str(row.get("fetched_at") or row["retrieved_at"])[:10] for row in fares), default=None),
         "airline_traffic_rows": len(load_airline_traffic()),
         "airport_traffic_rows": len(load_airport_traffic()),
         "openflights_rows": len(load_openflights_routes()),

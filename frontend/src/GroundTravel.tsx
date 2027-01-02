@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./ground.css";
+import { trackClickout } from "./clickout";
 
 type Fare = { class: string; fare_pkr: number | null; fare_max_pkr?: number };
 type Service = {
@@ -108,7 +109,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
   );
 }
 
-function ServiceCard({ s }: { s: Service }) {
+function ServiceCard({ s, route }: { s: Service; route: string }) {
   const title = s.mode === "train" ? s.service_name + (s.service_number ? " " + s.service_number : "") : s.operator;
   return (
     <article className="ground-card" data-service={s.id}>
@@ -172,7 +173,7 @@ function ServiceCard({ s }: { s: Service }) {
       {s.schedule_note && <p className="ground-note">{s.schedule_note}</p>}
 
       <footer className="ground-card-foot">
-        <a className="ground-book" href={s.booking_url} target="_blank" rel="noopener noreferrer">
+        <a className="ground-book" href={s.booking_url} target="_blank" rel="noopener noreferrer" onClick={() => trackClickout({ route, operator: s.operator, price_pkr: s.lowest_fare_pkr, mode: s.mode, target_url: s.booking_url, placement: "ground-card" })}>
           Book on {s.booking_label} <span aria-hidden="true">↗</span>
         </a>
         <a className="ground-source" href={s.source_url} target="_blank" rel="noopener noreferrer">
@@ -184,7 +185,7 @@ function ServiceCard({ s }: { s: Service }) {
   );
 }
 
-function CompareCard({ label, item, cheapest, fastest }: { label: string; item: CompareItem; cheapest: boolean; fastest: boolean }) {
+function CompareCard({ label, item, cheapest, fastest, route }: { label: string; item: CompareItem; cheapest: boolean; fastest: boolean; route: string }) {
   return (
     <article className={"compare-card" + (cheapest ? " is-cheapest" : "")} data-mode={label.toLowerCase()}>
       <div className="compare-badges">
@@ -210,7 +211,7 @@ function CompareCard({ label, item, cheapest, fastest }: { label: string; item: 
             />
           </dl>
           {item.note && <p className="ground-note">{item.note}</p>}
-          <a className="ground-book" href={item.booking_url} target="_blank" rel="noopener noreferrer">
+          <a className="ground-book" href={item.booking_url} target="_blank" rel="noopener noreferrer" onClick={() => trackClickout({ route, operator: item.operator, price_pkr: item.price_pkr, mode: "compare", target_url: item.booking_url, placement: "compare-card" })}>
             Book · {item.booking_label} <span aria-hidden="true">↗</span>
           </a>
           {item.source_url ? (
@@ -333,7 +334,7 @@ export default function GroundTravel({ mode }: { mode: Exclude<TravelMode, "flig
           </p>
           {ground.message && <p className="ground-empty">{ground.message}</p>}
           <div className="ground-grid">
-            {ground.services.map((s) => <ServiceCard key={s.id} s={s} />)}
+            {ground.services.map((s) => <ServiceCard key={s.id} s={s} route={origin + "-" + destination} />)}
           </div>
           <p className="ground-disclaimer">
             Saved snapshot collected {ground.collected_on}. Fares and times come from published sources and can change. Anything not confirmed shows “{CHECK}”.
@@ -345,9 +346,9 @@ export default function GroundTravel({ mode }: { mode: Exclude<TravelMode, "flig
         <>
           <p className="ground-summary">{compare.origin_name} → {compare.destination_name} · cheapest saved option in each mode</p>
           <div className="compare-grid">
-            <CompareCard label="Flight" item={compare.modes.flight} cheapest={compare.cheapest_mode === "flight"} fastest={compare.fastest_mode === "flight"} />
-            <CompareCard label="Bus" item={compare.modes.bus} cheapest={compare.cheapest_mode === "bus"} fastest={compare.fastest_mode === "bus"} />
-            <CompareCard label="Train" item={compare.modes.train} cheapest={compare.cheapest_mode === "train"} fastest={compare.fastest_mode === "train"} />
+            <CompareCard label="Flight" item={compare.modes.flight} cheapest={compare.cheapest_mode === "flight"} fastest={compare.fastest_mode === "flight"} route={origin + "-" + destination} />
+            <CompareCard label="Bus" item={compare.modes.bus} cheapest={compare.cheapest_mode === "bus"} fastest={compare.fastest_mode === "bus"} route={origin + "-" + destination} />
+            <CompareCard label="Train" item={compare.modes.train} cheapest={compare.cheapest_mode === "train"} fastest={compare.fastest_mode === "train"} route={origin + "-" + destination} />
           </div>
           <p className="ground-disclaimer">
             Bus and train snapshot collected {compare.collected_on}. Flight fares are from the saved flight snapshot collected 2026-12-20, for departures on or after today.

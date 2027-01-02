@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 from app.agent.context import AgentRuntime, record_step, reset_runtime, set_runtime
 from app.agent.parser import parse_query
 from app.agent.tools import (
@@ -263,6 +265,7 @@ def run_agent(
     if max_price_pkr is not None:
         parsed["max_price_pkr"] = max_price_pkr
 
+    started = time.perf_counter()
     runtime = AgentRuntime(
         query=query or f"{parsed.get('origin')} to {parsed.get('destination')}",
         parsed=parsed,
@@ -334,7 +337,8 @@ def run_agent(
         "prediction": runtime.prediction,
         "model_evaluation": runtime.model_evaluation,
     }
-    return _with_roman_urdu(response)
+    response = _with_roman_urdu(response)
+    return _finalize(response, runtime, started, pipeline)
 
 
 def _with_roman_urdu(response: dict) -> dict:
@@ -355,4 +359,83 @@ def _with_roman_urdu(response: dict) -> dict:
         }
     elif reply:
         response["explanation"] = {"title": reply["title"], "bullets": reply["bullets"], "grounded": True, "pick": None}
+    return response
+
+
+def _finalize(response: dict, runtime, started: float, pipeline: str) -> dict:
+    """Add structured answer, no-data state, groundedness check and latency/cost to the response."""
+    from app.agent.grounding import NO_DATA_EN, NO_DATA_RU, check_grounded
+
+    intent = (response.get("parsed") or {}).get("intent")
+    prediction = response.get("prediction") or {}
+    search = response.get("search") or {}
+    no_data = False
+    if prediction.get("no_data"):
+        no_data = True
+    elif intent not in {"fare_history", "model_results", "predict_fare", "price_alert", "ground_travel", "fog_risk", "holiday"}:
+        if search and not (search.get("offers") or []) and not response.get("error"):
+            no_data = True
+    if response.get("price_alert") and (response["price_alert"].get("status") in {"no_data", "no_fares"} or "No saved fares" in str(response["price_alert"].get("status_text") or response["price_alert"].get("message") or "")):
+        no_data = True
+
+    explanation = response.get("explanation")
+    if no_data and prediction.get("no_data"):
+        response["explanation"] = {"title": prediction["message"], "bullets": [], "grounded": True, "pick": None}
+        explanation = response["explanation"]
+    if no_data and explanation and response.get("language") == "roman_urdu":
+        if NO_DATA_RU not in str(explanation.get("title")):
+            explanation["title"] = f"{NO_DATA_RU} {explanation.get('title') or ''}".strip()
+    elif no_data and not explanation:
+        response["explanation"] = {"title": NO_DATA_EN, "bullets": [], "grounded": True, "pick": None}
+        explanation = response["explanation"]
+
+    # If an LLM wrote the narrative and it contains numbers no tool returned, drop it and keep the grounded explanation.
+    llm_check = None
+    if response.get("llm_narrative"):
+        llm_check = check_grounded({**response, "explanation": {"title": response["llm_narrative"], "bullets": []}, "llm_narrative": None, "booking_answer": None})
+        if not llm_check["grounded"]:
+            response["llm_narrative_rejected"] = response["llm_narrative"]
+            response["llm_narrative"] = None
+
+    grounding = check_grounded(response)
+    if explanation is not None:
+        explanation["grounded"] = grounding["grounded"]
+
+    total_ms = round((time.perf_counter() - started) * 1000, 2)
+    llm_used = pipeline == "llm_tool_calling_agent"
+    response["answer"] = {
+        "title": (explanation or {}).get("title"),
+        "bullets": (explanation or {}).get("bullets") or [],
+        "language": response.get("language") or "en",
+        "intent": intent,
+        "no_data": no_data,
+        "grounded": grounding["grounded"],
+        "unsupported_numbers": grounding["unsupported_numbers"],
+        "tools_called": [step["tool"] for step in response.get("trace") or []],
+        "decision_maker": "deterministic_code",
+        "explainer": "llm" if llm_used and response.get("llm_narrative") else "deterministic_templates",
+    }
+    if response["answer"]["title"] is None and prediction and not prediction.get("no_data") and "predicted_fare_pkr" in prediction:
+        response["answer"]["title"] = (
+            f"Predicted fare {prediction['route']} on {prediction['airline']}, {prediction['days_to_departure']} days out: "
+            f"PKR {prediction['predicted_fare_pkr']:,} (fair range PKR {prediction.get('fair_low_pkr', 0):,} to PKR {prediction.get('fair_high_pkr', 0):,})."
+        )
+    elif response["answer"]["title"] is None and response.get("model_evaluation"):
+        summary = response["model_evaluation"]
+        test = (summary.get("test") or {}).get(summary.get("selected_model"), {})
+        if test:
+            response["answer"]["title"] = (
+                f"Model {summary.get('selected_model')}: MAE PKR {test.get('mae_pkr'):,} on {summary.get('rows_test')} held-out fares from later departure dates."
+            )
+
+    response["no_data"] = no_data
+    response["grounding"] = grounding
+    response["latency"] = {
+        "total_ms": total_ms,
+        "steps": [{"tool": step["tool"], "latency_ms": step.get("latency_ms")} for step in response.get("trace") or []],
+        "llm_used": llm_used,
+        "llm_tokens": None,
+        "llm_cost_usd": 0.0 if not llm_used else None,
+        "cost_note": "No LLM call: cost USD 0." if not llm_used else "LLM token usage was not reported by the provider.",
+    }
     return response

@@ -164,7 +164,9 @@ def parse_query(text: str) -> dict:
         compare_destination = airports[2]
 
     if roman and not window_match and intent in {"cheapest", "best_value", "fastest"}:
-        from app.providers.snapshot import SNAPSHOT_WINDOWS
+        from app.providers.snapshot import route_windows as _route_windows
+
+        SNAPSHOT_WINDOWS = _route_windows(origin or "", destination or "")
         from app.services.booking import today_pk
 
         today = today_pk().isoformat()
@@ -175,7 +177,9 @@ def parse_query(text: str) -> dict:
 
     if not window_match and intent == "cheapest":
         # Prefer an upcoming saved flight when the user did not name a booking window.
-        from app.providers.snapshot import SNAPSHOT_WINDOWS
+        from app.providers.snapshot import route_windows as _route_windows
+
+        SNAPSHOT_WINDOWS = _route_windows(origin or "", destination or "")
         from app.services.booking import today_pk
 
         today = today_pk().isoformat()

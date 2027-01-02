@@ -394,3 +394,29 @@ input[type="range"] { accent-color: var(--lime); }
 .fair-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fair-actions a { text-decoration: none; display: inline-flex; align-items: center; }
 @media (max-width: 860px) { .fair-form { grid-template-columns: 1fr; } }
+
+/* v2: verdict panel, freshness badges, stale banner, why details */
+.verdict-panel { padding: 20px; }
+.verdict-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.verdict-card { border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: rgba(255,255,255,.025); min-width: 0; }
+.verdict-card.tone-lime { border-color: rgba(204,255,77,.45); }
+.verdict-title { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.verdict-price { font-size: 24px; font-weight: 700; margin-top: 6px; overflow-wrap: anywhere; }
+.tone-lime .verdict-price { color: var(--emerald); }
+.tone-cyan .verdict-price { color: var(--cyan); }
+.tone-amber .verdict-price { color: var(--amber); }
+.verdict-sub { font-size: 13px; margin-top: 3px; overflow-wrap: anywhere; }
+.verdict-note { font-size: 12px; margin-top: 8px; }
+.timing.is-book_now .timing-label { color: var(--emerald); }
+.timing.is-wait .timing-label { color: var(--amber); }
+.timing.is-not_enough_data .timing-label, .timing.is-no_clear_signal .timing-label { color: var(--cyan); }
+.stale-banner { margin-top: 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,194,125,.45); background: rgba(255,194,125,.08); color: #ffd9b0; font-size: 14px; }
+.fresh-badge { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); color: var(--muted); }
+.fresh-badge.is-fresh { color: var(--emerald); border-color: rgba(204,255,77,.4); }
+.fresh-badge.is-stale { color: #ffd9b0; border-color: rgba(255,194,125,.45); }
+.why-details { border: 1px solid var(--line); border-radius: 18px; padding: 6px 16px 16px; background: rgba(255,255,255,.015); display: grid; gap: 18px; }
+.why-details:not([open]) { gap: 0; }
+.why-summary { cursor: pointer; padding: 12px 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; list-style-position: inside; }
+.why-title { font-size: 20px; font-weight: 600; }
+@media (max-width: 900px) { .verdict-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .verdict-grid { grid-template-columns: minmax(0, 1fr); } .verdict-panel { padding: 14px; } .verdict-price { font-size: 22px; } }

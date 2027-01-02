@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.core.config import get_settings
 from app.providers.serpapi import ProviderError, search_live
-from app.providers.snapshot import COLLECTION_DATE, SNAPSHOT_WINDOWS, search_snapshot
+from app.providers.snapshot import COLLECTION_DATE, SNAPSHOT_WINDOWS, saved_departure_dates, search_snapshot
 from app.services.airports import RouteValidationError, resolve_airport_token, validate_pk_route
 from app.services.booking import today_pk, with_booking
 from app.services.budget import BudgetExceeded, reserve_credits
@@ -166,6 +166,8 @@ def check_alerts(alerts: list[PriceAlert], live: bool | None = None) -> dict:
     today = today_pk()
     checker = _Checker(bool(live))
     results = []
+    snapshot_checker = _Checker(False)
+    live_failed = False
 
     for index, (alert, (origin, destination)) in enumerate(zip(alerts, routes)):
         before = checker.credits
@@ -176,7 +178,7 @@ def check_alerts(alerts: list[PriceAlert], live: bool | None = None) -> dict:
             days = (
                 _live_days(alert, today)
                 if live
-                else [day for day in sorted(SNAPSHOT_WINDOWS.values()) if _matches(day, alert, today)]
+                else [day for day in saved_departure_dates(origin, destination) if _matches(day, alert, today)]
             )
             for day in days:
                 data = checker.get(origin, destination, day)
@@ -195,6 +197,29 @@ def check_alerts(alerts: list[PriceAlert], live: bool | None = None) -> dict:
                         offers.append({**offer, "price_pkr": int(price)} if float(price).is_integer() else offer)
         except (ProviderError, BudgetExceeded) as exc:
             error = str(exc)
+            if live and getattr(exc, "code", "") != "LIVE_RANGE_TOO_LONG":
+                # Live check failed (quota, key, provider). Use saved fares instead of an error.
+                offers = []
+                checked = []
+                try:
+                    for day in [d for d in saved_departure_dates(origin, destination) if _matches(d, alert, today)]:
+                        data = snapshot_checker.get(origin, destination, day)
+                        checked.append(day)
+                        for offer in data.get("offers") or []:
+                            price = offer.get("price_pkr")
+                            if (
+                                isinstance(price, (int, float))
+                                and not isinstance(price, bool)
+                                and math.isfinite(price)
+                                and price > 0
+                                and offer.get("currency", "PKR") == "PKR"
+                                and offer.get("departure_date") == day
+                            ):
+                                offers.append({**offer, "price_pkr": int(price)} if float(price).is_integer() else offer)
+                    error = None
+                    live_failed = True
+                except Exception:
+                    pass
 
         result = {
             "id": alert.id if alert.id is not None else str(index),
@@ -216,7 +241,10 @@ def check_alerts(alerts: list[PriceAlert], live: bool | None = None) -> dict:
             "source_label": (
                 "SerpApi Google Flights live search"
                 if live
-                else f"Saved fares from {COLLECTION_DATE} PKT"
+                else (
+                    "; ".join(sorted({o.get("source_label") or "" for o in offers} - {""}))
+                    or f"Saved fares from {COLLECTION_DATE} PKT"
+                )
             ),
         }
         if error:
@@ -227,7 +255,7 @@ def check_alerts(alerts: list[PriceAlert], live: bool | None = None) -> dict:
             else:
                 message = (
                     "No saved fares for this route and the selected upcoming dates. "
-                    f"The {COLLECTION_DATE} snapshot covers only selected routes and dates; FareRadar does not estimate other prices."
+                    "Saved snapshots cover only selected routes and dates; FareRadar does not estimate other prices."
                 )
             result["message"] = message
         else:
@@ -265,8 +293,15 @@ def check_alerts(alerts: list[PriceAlert], live: bool | None = None) -> dict:
             result["notification_text"] = result["message"]
         results.append(result)
 
+    if live_failed:
+        for result in results:
+            if result.get("mode") == "live":
+                result["mode"] = "snapshot"
+                result["live_fallback"] = True
+                result["message"] = (result.get("message") or "") + " Live fares were not available, so this uses the last verified saved fares. Check the live price before paying."
     return {
-        "mode": "live" if live else "snapshot",
+        "mode": "snapshot" if live_failed else ("live" if live else "snapshot"),
+        "live_fallback": live_failed,
         "checked_at": datetime.now(timezone.utc).isoformat(),
         "credits_spent": checker.credits,
         "results": results,

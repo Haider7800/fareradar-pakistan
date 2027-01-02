@@ -1,0 +1,70 @@
+name: Fare snapshots
+
+# Collects an immutable fare snapshot for KHI-LHE, KHI-ISB and LHE-ISB (both directions)
+# at 28, 14, 7 and 3 days out: 24 SerpApi searches per collection.
+#
+# Budget (SerpApi Free Plan, 250 searches/month):
+#   the workflow runs daily, but the collector skips unless the last collection is at least
+#   3 days old, so there are about 10 collections x 24 = 240 searches per month.
+#   That leaves about 10 searches for live searches on the site.
+#
+# If the SERPAPI_API_KEY repository secret is not set, the job skips cleanly.
+
+on:
+  schedule:
+    - cron: "30 1 * * *" # 06:30 PKT daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fare-snapshots
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for SerpApi key
+        id: key
+        env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+        run: |
+          if [ -z "$SERPAPI_API_KEY" ]; then
+            echo "SERPAPI_API_KEY secret is not set. Skipping snapshot collection."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.present == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.key.outputs.present == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        if: steps.key.outputs.present == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Collect snapshot (skips if the last one is less than 3 days old)
+        if: steps.key.outputs.present == 'true'
+        env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+        run: python scripts/collect_snapshot.py --min-days-between 3
+
+      - name: Commit new snapshot files
+        if: steps.key.outputs.present == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshots
+          if git diff --cached --quiet; then
+            echo "No new snapshot files."
+          else
+            git commit -m "Add fare snapshot $(date -u +%Y-%m-%d)"
+            git push
+          fi

@@ -3,7 +3,7 @@ from __future__ import annotations
 import statistics
 from collections import defaultdict
 
-from app.services.data_store import load_fares
+from app.providers.snapshot import latest_fares as load_fares
 from app.services.ranking import percentile
 
 
@@ -119,8 +119,8 @@ def route_surge_curve(route: str, offers: list[dict] | None = None) -> dict:
     return {
         "route": route,
         "currency": "PKR",
-        "source_label": "Live airline and booking partner fare search snapshot (2026-12-20 PKT)",
-        "retrieved_at": pool[0]["retrieved_at"] if pool else None,
+        "source_label": (pool[0].get("source_label") if pool else None) or "No saved fares",
+        "retrieved_at": (pool[0].get("fetched_at") or pool[0]["retrieved_at"]) if pool else None,
         "series": series,
         "airline_series": airline_series,
         "kpis": kpis,

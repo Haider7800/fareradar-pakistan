@@ -1,6 +1,9 @@
 from fastapi.testclient import TestClient
 
+from datetime import timedelta
+
 from app.agent.parser import parse_query
+from app.services.booking import today_pk
 from app.main import app
 
 client = TestClient(app)
@@ -26,7 +29,7 @@ def test_kal_destination_only_asks_for_cities():
     parsed = parse_query("kal Islamabad jana hai")
     assert parsed["language"] == "roman_urdu"
     assert parsed["origin"] == "ISB"
-    assert parsed["requested_date"] == "2027-01-02"
+    assert parsed["requested_date"] == (today_pk() + timedelta(days=1)).isoformat()
     body = ask("kal Islamabad jana hai")
     assert "Shehar" in body["explanation"]["title"]
 
@@ -61,11 +64,11 @@ def test_budget_that_matches_a_saved_fare():
 
 def test_agle_hafte_sets_next_week():
     parsed = parse_query("agle hafte Lahore se Karachi sasta ticket")
-    assert parsed["requested_date"] == "2027-01-08"
+    assert parsed["requested_date"] == (today_pk() + timedelta(days=7)).isoformat()
     assert parsed["intent"] == "cheapest"
     body = ask("agle hafte Lahore se Karachi sasta ticket")
     assert "agle hafte" in " ".join(body["explanation"]["bullets"])
-    assert "2027-01-03" in " ".join(body["explanation"]["bullets"])
+    assert any(o["departure_date"] in " ".join(body["explanation"]["bullets"]) for o in (body.get("search") or {}).get("offers") or [])
 
 
 def test_short_aliases_lhr_and_khi():
@@ -88,14 +91,14 @@ def test_isloo_alias():
 
 def test_is_jummay():
     parsed = parse_query("is jummay Karachi se Lahore")
-    assert parsed["requested_date"] == "2027-01-01"
+    assert parsed["requested_date"] == (today_pk() + timedelta(days=(4 - today_pk().weekday()) % 7)).isoformat()
     assert parsed["origin"] == "KHI"
     assert parsed["destination"] == "LHE"
 
 
 def test_parson_and_cheapest():
     parsed = parse_query("parson Lahore se Karachi sasta ticket")
-    assert parsed["requested_date"] == "2027-01-03"
+    assert parsed["requested_date"] == (today_pk() + timedelta(days=2)).isoformat()
     assert parsed["intent"] == "cheapest"
 
 
@@ -103,7 +106,7 @@ def test_aaj_bus():
     parsed = parse_query("aaj bus Lahore se Islamabad")
     assert parsed["intent"] == "ground_travel"
     assert parsed["ground_mode"] == "bus"
-    assert parsed["requested_date"] == "2027-01-01"
+    assert parsed["requested_date"] == today_pk().isoformat()
     body = ask("aaj bus Lahore se Islamabad")
     assert "bus ka kiraya" in body["explanation"]["title"]
 
@@ -117,7 +120,7 @@ def test_jahaz_is_a_flight_question():
     parsed = parse_query("kal Lahore se Karachi jahaz")
     assert parsed["origin"] == "LHE"
     assert parsed["destination"] == "KHI"
-    assert parsed["requested_date"] == "2027-01-02"
+    assert parsed["requested_date"] == (today_pk() + timedelta(days=1)).isoformat()
     body = ask("kal Lahore se Karachi jahaz")
     assert body["explanation"]["title"].startswith("Lahore se Karachi")
 
@@ -157,4 +160,4 @@ def test_mixed_query():
     assert parsed["origin"] == "LHE"
     assert parsed["destination"] == "KHI"
     assert parsed["intent"] == "cheapest"
-    assert parsed["requested_date"] == "2027-01-02"
+    assert parsed["requested_date"] == (today_pk() + timedelta(days=1)).isoformat()
