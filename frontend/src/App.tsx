@@ -675,7 +675,6 @@ export default function App() {
                 <div className="section-head">
                   <div>
                     <h2>Compare fares</h2>
-                    {lowest?.booking && <p className="notice-text text-sm mt-1">{lowest.booking.price_label}</p>}
                   </div>
                   <div className="view-controls">
                     {fareView === "cards" && (

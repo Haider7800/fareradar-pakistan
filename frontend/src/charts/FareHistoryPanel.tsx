@@ -72,9 +72,9 @@ const LOW = "#ccff4d";
 const MID = "#a9c7ff";
 
 const MODEL_LABELS: Record<string, string> = {
-  baseline_global_median: "Baseline: overall median",
-  baseline_route_median: "Baseline: route median",
-  baseline_route_window_median: "Baseline: route + booking-window median",
+  baseline_global_median: "Overall median",
+  baseline_route_median: "Route median",
+  baseline_route_window_median: "Route + window median",
   ridge_regression: "Ridge regression",
   random_forest: "Random forest",
   gradient_boosting: "Gradient boosting",

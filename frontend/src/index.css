@@ -488,3 +488,55 @@ input[type="range"] { accent-color: var(--lime); }
   .site-footer { padding-bottom: 80px; }
 }
 @media (max-width: 760px) { html body .topbar .main-nav { display: none; } html body .topbar .topbar-inner { min-height: 52px; } }
+
+/* Responsive fix: keep every element inside its card and the viewport */
+*, *::before, *::after { box-sizing: border-box; }
+img, video, canvas, iframe, button, input, select, textarea, table { max-width: 100%; }
+svg { max-width: 100%; }
+main, main * { min-width: 0; }
+main p, main li, main span, main a, main td, main th, main h1, main h2, main h3, main small, main strong, .agent-general, .booking-caveat { overflow-wrap: anywhere; }
+.flight-path strong, .lowest-price, .fare-card-price, .verdict-price { overflow-wrap: normal; }
+.lowest-price { font-size: clamp(24px, 7vw, 32px); }
+.fare-card-price { font-size: clamp(20px, 6vw, 26px); }
+.lowest-main > *, .flight-path > *, .fare-card-bottom > *, .lowest-purchase > * { min-width: 0; }
+.flight-path { grid-template-columns: minmax(0, auto) minmax(40px, 1fr) minmax(0, auto); width: 100%; max-width: 100%; }
+.flight-path > div:last-child { align-items: flex-end; text-align: right; }
+.airline-site-link { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 2px; }
+.buy-ticket-link { max-width: 100%; text-align: center; white-space: normal; }
+.fresh-badge { max-width: 100%; white-space: normal; }
+
+@media (max-width: 760px) {
+  .lowest-main { grid-template-columns: minmax(0, 1fr) !important; gap: 16px; }
+  .lowest-purchase { flex-direction: column !important; align-items: stretch !important; gap: 12px; padding-left: 0; border-left: 0; }
+  .lowest-purchase > div { width: 100%; }
+  .lowest-purchase .buy-ticket-link, .fare-card .buy-ticket-link { display: block; width: 100%; min-height: 48px; padding: 12px 14px; }
+  .fare-card-bottom { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 10px; }
+  .fare-card-bottom > div:last-child { display: flex !important; flex-direction: column; align-items: stretch !important; justify-items: stretch; width: 100%; max-width: 100% !important; }
+  .fare-card-bottom > div:last-child > div { display: flex; flex-direction: column; align-items: stretch !important; justify-content: flex-start; width: 100%; flex-wrap: wrap; }
+  .fare-card-bottom .airline-site-link { align-self: flex-start; }
+  .flight-path strong { font-size: clamp(20px, 6.2vw, 24px); }
+  .flight-path { gap: 8px; }
+  .booking-caveat { display: block; width: 100%; }
+  .badge-list { max-width: 100%; }
+  .fare-badge { white-space: normal; }
+}
+
+/* Desktop lowest card: give the price room, wrap the button below if needed */
+.lowest-purchase { flex-wrap: wrap; }
+.lowest-purchase > div:first-child { flex: 0 0 auto; }
+.lowest-price { white-space: nowrap; }
+.hero, .hero-art { overflow: hidden; }
+.mode-switch { flex-wrap: wrap; max-width: 100%; }
+.mode-switch button { white-space: normal; }
+span[aria-hidden="true"] { overflow: visible; }
+.hero-art { margin-right: 0; }
+.hero-plane { width: 92%; left: 2%; }
+.flight-trail { inset: 60px 0 auto 0; width: 100%; }
+.cloud-a { left: 0; }
+.alert-alternative-book span[aria-hidden="true"], .ground-book span[aria-hidden="true"], a span[aria-hidden="true"] { display: inline-block; min-width: 1em; }
+.cloud-b { right: 0; max-width: 100%; }
+.radar { overflow: hidden; }
+.radar-sweep { inset: 16%; }
+.cloud-a, .cloud-b { animation: none; }
+.cloud-b { right: 2%; }
+/* Text inputs scroll their own text horizontally by design */

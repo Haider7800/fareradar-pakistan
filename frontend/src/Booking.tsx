@@ -142,7 +142,7 @@ export function BuyTicket({ offer, compact = false, travellers = 1 }: { offer: O
           onClick={onClick}
           aria-busy={busy}
           data-testid="buy-ticket"
-          className="inline-block whitespace-nowrap rounded-xl bg-[var(--emerald)] text-[#071326] font-semibold px-4 py-2 no-underline hover:opacity-90"
+          className="buy-ticket-link inline-block rounded-xl bg-[var(--emerald)] text-[#071326] font-semibold px-4 py-2 no-underline hover:opacity-90"
         >
           {busy ? "Opening…" : label}
         </a>
@@ -152,14 +152,14 @@ export function BuyTicket({ offer, compact = false, travellers = 1 }: { offer: O
             target="_blank"
             rel="noopener noreferrer"
             data-testid="airline-link"
-            className="whitespace-nowrap text-xs text-[var(--cyan)] underline self-center"
+            className="airline-site-link text-xs text-[var(--cyan)] underline self-center"
           >
             {booking.airline.name} official site
           </a>
         )}
       </div>
       {message && <span className="text-xs text-[var(--amber)]">{message}</span>}
-      <span className="text-xs muted booking-caveat">{exact ? "Opens the seller's booking page" : "Opens Google Flights, an external site,"} for {offer.origin} to {offer.destination} on {offer.departure_date}, {travellers} {travellers === 1 ? "adult" : "adults"}. Set {travellers} {travellers === 1 ? "adult" : "adults"} there. The price there may differ. / Google Flights khulega; wahan price mukhtalif ho sakti hai.</span>
+      <span className="text-xs muted booking-caveat">{exact ? "Opens the seller's site" : "Opens Google Flights"} ({offer.origin} to {offer.destination}, {offer.departure_date}, {travellers} {travellers === 1 ? "adult" : "adults"}). Saved price; it may differ there. / Wahan price mukhtalif ho sakti hai.</span>
     </div>
   );
 }
@@ -233,9 +233,7 @@ export function LowestFareCard({ offer, airports, travellers = 1, bagMode = "han
         </p>
       )}
       <div className="card-footnote">
-        <span className="notice-text">{booking.price_label}</span>
         <FreshnessBadge offer={offer} />
-        <span>Book and pay on the booking website, which opens in a new tab. FareRadar does not take payments.</span>
       </div>
     </section>
   );
@@ -297,7 +295,6 @@ export function FareCard({ offer, isLowest, travellers, bagMode = "hand", badges
         </div>
         <BuyTicket offer={offer} compact travellers={travellers} />
       </div>
-      <p className="fare-card-note">{bookingInfo(offer).price_label}</p>
       <FreshnessBadge offer={offer} />
     </article>
   );
