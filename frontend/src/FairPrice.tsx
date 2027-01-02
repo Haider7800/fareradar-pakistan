@@ -65,12 +65,12 @@ function drawCard(canvas: HTMLCanvasElement, v: Verdict) {
 
   const color = v.verdict === "good_deal" ? "#ccff4d" : v.verdict === "overpriced" ? "#ff8d8d" : "#f0c36a";
   ctx.fillStyle = color;
-  ctx.font = "700 38px Outfit, sans-serif";
-  wrap(ctx, v.label, 80, 800, 920, 48);
+  ctx.font = "600 30px Outfit, sans-serif";
+  wrap(ctx, v.label, 80, 780, 920, 40);
 
   ctx.fillStyle = "#9fb0cc";
   ctx.font = "500 26px Outfit, sans-serif";
-  ctx.fillText("Model estimate · range coverage on held-out later fares: " + (v.interval_coverage_pct ?? "n/a") + "%", 80, 960);
+  ctx.fillText("Experimental estimate · measured coverage on later fares: " + (v.interval_coverage_pct ?? "n/a") + "%", 80, 960);
   ctx.fillStyle = "#ccff4d";
   ctx.font = "600 28px Outfit, sans-serif";
   ctx.fillText(SITE.replace("https://", ""), 80, 1010);

@@ -382,7 +382,7 @@ def lowest_fare_answer(runtime) -> dict | None:
         f"Lowest fare: {offer['airline']}, {offer['origin']} to {offer['destination']}, "
         f"{offer['departure_date']}, {offer['dep_time']}–{offer['arr_time']}, {stop_text}, "
         f"PKR {int(offer['price_pkr']):,}. {booking['price_label']} "
-        f"Book here: {booking['url']}"
+        f"{'Book this flight' if booking.get('kind') == 'serpapi_booking' else 'Search on Google Flights'}: {booking['url']}"
     )
     airline = booking.get("airline")
     if airline:
@@ -393,7 +393,7 @@ def lowest_fare_answer(runtime) -> dict | None:
             f"{booking['upcoming_url']}"
         )
     if booking.get("lookup_url"):
-        text += " Use the Buy ticket button to open the booking link for this specific flight."
+        text += ""
     text += " You pay the seller on its own website; FareRadar does not take payments."
     return {
         "offer_id": offer["offer_id"],
