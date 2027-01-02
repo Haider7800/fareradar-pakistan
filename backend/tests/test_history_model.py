@@ -61,7 +61,7 @@ def test_agent_history_question_uses_history_tool():
     assert "fare_history_by_year" in tools
     assert body["fare_history"]["highest_year"]["period"] == "2024"
     assert body["fare_history"]["lowest_year"]["period"] == "2021"
-    assert body["credits_spent"] == 0
+    assert "credits_spent" not in body  # credit counts are not public
 
 
 def test_agent_prediction_question_uses_model():
@@ -74,7 +74,7 @@ def test_agent_prediction_question_uses_model():
     assert "predict_fare" in tools
     assert body["prediction"]["predicted_fare_pkr"] > 0
     assert body["prediction"]["airline"] == "Airblue"
-    assert body["credits_spent"] == 0
+    assert "credits_spent" not in body  # credit counts are not public
 
 
 def test_agent_prediction_rejects_international():

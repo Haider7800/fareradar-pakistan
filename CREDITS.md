@@ -129,3 +129,15 @@ Not used: third-party directory pages such as daewooexpress.pk that publish Daew
 - Historical Eid dates used for the PBS comparison: Pakistan Calendar, Eid ul Fitr https://pakistancalendar.com/holidays/eid-ul-fitr and Eid ul Adha https://pakistancalendar.com/holidays/eid-ul-adha
 - The 2027 government holiday circular was not issued on 1 January 2027. Islamic dates are expected and subject to moon sighting.
 - The PBS fare-per-km series used in the comparison is credited above under air fare history.
+
+## Airline baggage, check-in and travel rules (v3)
+
+Checked on 2 January 2027. These are general allowances from each airline's own page. The allowance on a ticket depends on its fare rules, and bag fees are not published as one fixed price, so FareRadar shows the bag fee as "Not confirmed, check with seller" and labels any bag total as an estimate.
+
+- Airblue travel info (hand carry 7 kg; checked bag: Value not allowed, Flexi 1 bag 20 kg, Xtra 1 bag 30 kg; domestic check-in opens 2.5 hours before departure and counters close 45 minutes before): https://www.airblue.com/flightinfo/ticketterms/
+- AirSial baggage (hand carry 7 kg, 1 piece; checked allowance listed as 20 kg, 1 piece): https://www.airsial.com/baggage
+- AirSial Conditions of Carriage, 1 September 2026 (power banks: only 2 of 100 watts or less, in the cabin, not in checked bags), section 9.8.7: https://www.airsial.com/general_documents/AirSial_Conditions_of_Carriage.01092026.pdf
+- PIA baggage guide (Economy hand carry 7 kg; checked allowance governed by the fare rules on the ticket): https://www.piac.com.pk/facilities/baggage-guide
+- Fly Jinnah checked baggage (domestic flights: 23 kg, 30 kg or 46 kg options): https://www.flyjinnah.com/en/help/faqs/frequently-asked-questions/baggage/checked-baggage
+- Fly Jinnah check-in procedures (domestic counters open 2 hours before and close 45 minutes before departure; identification document required for all passengers on domestic routes): https://www.flyjinnah.com/en/Help/FAQs/Frequently-asked-questions/At-the-Airport/Check-in-procedures
+- Fly Jinnah manage booking: https://www.flyjinnah.com/en/manage

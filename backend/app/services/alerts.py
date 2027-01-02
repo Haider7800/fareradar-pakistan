@@ -289,6 +289,14 @@ def check_alerts(alerts: list[PriceAlert], live: bool | None = None) -> dict:
                     f"{result['message']}. {suggestion['message']} "
                     f"Bus and train fares collected {first['collected_on']}."
                 )
+        if offers:
+            from app.services.freshness import freshness_for
+
+            info = freshness_for(result["cheapest"] or offers[0])
+            result["freshness_line"] = info["freshness_line"]
+            result["fare_state"] = info["fare_state"]
+            if not live:
+                result["source_label"] = "; ".join(sorted({o.get("source_label") or "" for o in offers} - {""})) or result["source_label"]
         if result["notification_text"] is None and result["status"] == "below_target":
             result["notification_text"] = result["message"]
         results.append(result)

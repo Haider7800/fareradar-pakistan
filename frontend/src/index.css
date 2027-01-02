@@ -444,3 +444,47 @@ input[type="range"] { accent-color: var(--lime); }
 .holiday-calendar .calendar-note a { text-decoration: underline; }
 @media (max-width: 760px), (pointer: coarse) { select { min-height: 44px; } }
 @media (max-width: 760px), (pointer: coarse) { .search-field select, .search-field input { min-height: 44px; } }
+
+/* v3: compact mobile layout */
+.airport-picker { position: relative; }
+.airport-picker input { width: 100%; }
+.airport-list { position: absolute; z-index: 40; left: 0; right: 0; top: 100%; max-height: 260px; overflow: auto; background: #fff; color: #0b1730; border: 1px solid #c9d3e6; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.2); list-style: none; margin: 4px 0 0; padding: 4px; }
+.airport-list button { width: 100%; display: flex; justify-content: space-between; gap: 8px; text-align: left; padding: 10px; border-radius: 8px; min-height: 44px; color: #0b1730; }
+.airport-list button:hover, .airport-list button[aria-selected="true"] { background: #e6edfb; }
+.airport-list button.no-data { color: #8a94a8; }
+.airport-list small { font-size: 11px; }
+.airport-none { padding: 10px; }
+.bottom-nav { display: none; }
+.badge-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.fare-badge { font-size: 12px; border-radius: 999px; padding: 3px 9px; border: 1px solid var(--line); }
+.fare-badge.is-cheapest { border-color: #ccff4d; }
+.fare-badge.is-fastest { border-color: #5fd3f3; }
+.fare-badge.is-best { border-color: #f0c36a; }
+.bag-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bag-toggle button { border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; min-height: 44px; }
+.bag-toggle button[aria-pressed="true"] { background: #e9effc; color: #08142b; }
+.bag-line { margin-top: 4px; }
+.before-fly { padding: 20px; margin-top: 18px; }
+.before-list { display: grid; gap: 12px; margin-top: 10px; padding-left: 18px; list-style: disc; }
+.before-list a { color: var(--cyan); text-decoration: underline; }
+.agent-total { margin-top: 8px; }
+.main-nav a { padding: 9px 17px; border-radius: 999px; color: var(--muted); font-size: 14px; font-weight: 500; }
+.date-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.date-chips button { border: 1px solid #c9d3e6; border-radius: 999px; padding: 6px 12px; min-height: 40px; color: #0b1730; background: #fff; }
+.results-invalid .fare-card, .results-invalid .lowest-card, .results-invalid .verdict-panel { opacity: .45; filter: grayscale(.6); }
+@media (max-width: 760px) {
+  .topbar-inner { min-height: 52px; padding-block: 4px; flex-wrap: nowrap; gap: 8px; }
+  .topbar .main-nav { display: none; }
+  .topbar .mode-badge { font-size: 11px; white-space: nowrap; }
+  .hero { display: none; }
+  .main-content { padding-bottom: 84px; }
+  .bottom-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 35; background: rgba(6,16,36,.97); border-top: 1px solid var(--line); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+  .bottom-nav button { flex: 1; min-height: 48px; font-size: 12px; color: var(--muted); border-radius: 10px; }
+  .bottom-nav button[aria-current="page"] { color: #ccff4d; background: rgba(204,255,77,.08); }
+  .search-panel { margin-top: 10px; }
+  .search-fields { gap: 8px; }
+  .fare-table-wrap { display: none; }
+  .view-controls .segmented { display: none; }
+  .site-footer { padding-bottom: 80px; }
+}
+@media (max-width: 760px) { html body .topbar .main-nav { display: none; } html body .topbar .topbar-inner { min-height: 52px; } }

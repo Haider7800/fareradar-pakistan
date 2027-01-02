@@ -478,3 +478,32 @@ Default mode is the labelled snapshot. Every fare card shows PKR, stops, duratio
 ## Credits and license
 
 See [CREDITS.md](CREDITS.md) for dataset provenance and licenses. Application code is MIT licensed; see [LICENSE](LICENSE). OpenFlights route data remains under ODbL.
+
+## v3: trust fixes and easier search (January 2027)
+
+Phase 1 and Phase 2 changes from the external audits.
+
+**Trust and bugs**
+- One search state: the results heading always shows the route and the exact date you picked. Changing the route, date or travellers, or swapping cities, marks the old results as "Your search changed" until you search again.
+- If there are no saved fares for that route and date, the page names the exact route and date, lists the nearest dates that do have saved fares, and offers a fare alert button. FareRadar does not swap in another date silently.
+- Every fare shows its state (Live, Cached, Saved or Old/Stale), its source, and when it was collected in Pakistan time with its age. Alerts use the same freshness line.
+- Booking buttons say "Search on Google Flights" for a general Google Flights search. "Book this flight" is only used for an exact seller link. A note next to the button says it opens an external site for that route, date and number of adults, and that the price there may differ.
+- The old fair-price verdict is now an "Experimental estimate". It shows measured coverage and typical error. On routes where the model did not beat the simple route and booking-window median in testing, the median is shown instead, or "Not enough evidence" if there are no saved fares.
+- The agent shows one answer, including the total for all travellers (for example 2 travellers: PKR 46,000), and running it keeps the results visible.
+- Agent steps, the Pareto chart, fare history, model details and CAA tables moved to [/how-it-works](https://fareradar-pakistan.vercel.app/how-it-works). API credit and budget counts are not shown and are removed from public API responses.
+- Security headers (CSP, nosniff, Referrer-Policy, frame-ancestors, Permissions-Policy), CORS limited to this site and local development, JSON 404/405 for unknown API paths or methods, a 32 KB limit on POST bodies, and per-IP rate limits on search, agent, alert and clickout requests. Rate limits are kept in memory, so on serverless hosting they apply per running instance.
+
+**Easier for ordinary people**
+- On phones the header is compact (under 56 px) with a bottom navigation bar, so the search form is visible on a 360x740 screen.
+- A calendar date picker with chips for Tomorrow, This weekend and Eid week (Eid al-Fitr 2027 is expected on 10 March, subject to moon sighting).
+- Airport pickers can be searched by city or code. Routes with no saved fares are greyed out and marked "No saved fares".
+- Three badges only: Cheapest, Fastest and Best overall, each with a short reason. Sorting options: Cheapest, Fastest, Best overall, Earliest.
+- Cards show the total for all travellers as the main price, with the per-person price below, plus times, duration, stops, and flight number, baggage and refund/change as "Not confirmed, check with seller" when the data does not include them.
+- A Hand carry / 20 kg suitcase toggle. The suitcase view is an estimate: the bag fee is "Not confirmed, check with seller", and the airline's official baggage allowance is shown with a link.
+- Bus and train tabs start with the route you searched. The table view is hidden on phones.
+- A microphone button for voice search where the browser supports the Web Speech API. It feeds the same agent, including Roman Urdu.
+- Link previews for WhatsApp and social apps (OpenGraph tags and a preview image), and a "Before you fly" checklist with official sources.
+
+**Tests**
+- Backend: `cd backend && pytest -q`
+- Browser flows: start the backend on port 8000 and the frontend on port 5173, then `python e2e_v3.py` (or pass the live URL).

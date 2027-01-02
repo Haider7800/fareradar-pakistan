@@ -3,6 +3,8 @@ import { useState } from "react";
 import { pkr } from "./format";
 import type { Airport, BookingInfo, Offer } from "./types";
 import { trackClickout } from "./clickout";
+import { BAGGAGE_RULES, baggageFor } from "./baggage";
+import type { Badge } from "./App";
 import { FreshnessBadge } from "./VerdictPanel";
 
 export function pakistanDate(offset = 0): string {
@@ -63,11 +65,13 @@ function navigate(tab: Window | null, url: string, fallback: string) {
   else window.open(target, "_blank", "noopener,noreferrer");
 }
 
-export function BuyTicket({ offer, compact = false }: { offer: Offer; compact?: boolean }) {
+export function BuyTicket({ offer, compact = false, travellers = 1 }: { offer: Offer; compact?: boolean; travellers?: number }) {
   const booking = bookingInfo(offer);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const postOption = booking.direct_options?.[0]?.post_data ? booking.direct_options[0] : null;
+  const exact = booking.kind === "serpapi_booking" && !booking.lookup_url;
+  const label = exact ? "Book this flight" : "Search on Google Flights";
 
   async function onClick(event: React.MouseEvent<HTMLAnchorElement>) {
     trackClickout({
@@ -140,17 +144,7 @@ export function BuyTicket({ offer, compact = false }: { offer: Offer; compact?: 
           data-testid="buy-ticket"
           className="inline-block whitespace-nowrap rounded-xl bg-[var(--emerald)] text-[#071326] font-semibold px-4 py-2 no-underline hover:opacity-90"
         >
-          {busy ? "Opening…" : "Buy ticket"}
-        </a>
-        <a
-          href={booking.google_flights_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="google-flights-link"
-          onClick={() => trackClickout({ route: offer.origin + "-" + offer.destination, operator: offer.airline, price_pkr: offer.price_pkr, mode: "flight", target_url: booking.google_flights_url, placement: "google-flights-link" })}
-          className="whitespace-nowrap text-xs text-[var(--cyan)] underline self-center"
-        >
-          Google Flights
+          {busy ? "Opening…" : label}
         </a>
         {booking.airline && (
           <a
@@ -165,11 +159,38 @@ export function BuyTicket({ offer, compact = false }: { offer: Offer; compact?: 
         )}
       </div>
       {message && <span className="text-xs text-[var(--amber)]">{message}</span>}
+      <span className="text-xs muted booking-caveat">{exact ? "Opens the seller's booking page" : "Opens Google Flights, an external site,"} for {offer.origin} to {offer.destination} on {offer.departure_date}, {travellers} {travellers === 1 ? "adult" : "adults"}. Set {travellers} {travellers === 1 ? "adult" : "adults"} there. The price there may differ. / Google Flights khulega; wahan price mukhtalif ho sakti hai.</span>
     </div>
   );
 }
 
-export function LowestFareCard({ offer, airports, travellers = 1 }: { offer: Offer; airports: Airport[]; travellers?: number }) {
+export function BadgeList({ badges }: { badges?: Badge[] }) {
+  if (!badges?.length) return null;
+  return (
+    <div className="badge-list">
+      {badges.map((b) => (
+        <span key={b.kind} className={"fare-badge is-" + b.kind.split(" ")[0].toLowerCase()} data-testid="fare-badge">
+          <strong>{b.kind}</strong> · {b.reason}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function BagLine({ offer, travellers, bagMode }: { offer: Offer; travellers: number; bagMode: "hand" | "suitcase" }) {
+  if (bagMode === "hand") {
+    return <div className="bag-line muted text-xs" data-testid="bag-line">Hand carry only. Total {pkr(offer.price_pkr * travellers)}.</div>;
+  }
+  const rule = baggageFor(offer.airline);
+  return (
+    <div className="bag-line muted text-xs" data-testid="bag-line">
+      With a 20 kg suitcase (estimate): bag fee Not confirmed, check with seller. Estimated total: from {pkr(offer.price_pkr * travellers)} plus the bag fee.
+      {rule ? <> {rule.text} <a href={rule.url} target="_blank" rel="noopener noreferrer" className="underline">{rule.name} baggage rules</a></> : null}
+    </div>
+  );
+}
+
+export function LowestFareCard({ offer, airports, travellers = 1, bagMode = "hand", badges }: { offer: Offer; airports: Airport[]; travellers?: number; bagMode?: "hand" | "suitcase"; badges?: Record<string, Badge[]> }) {
   const booking = bookingInfo(offer);
   const city = (code: string) => airports.find((a) => a.iata_code === code)?.municipality ?? code;
   return (
@@ -177,6 +198,7 @@ export function LowestFareCard({ offer, airports, travellers = 1 }: { offer: Off
       <div className="lowest-main">
         <div className="lowest-airline">
           <span className="lime-badge">✦ Lowest fare</span>
+          <BadgeList badges={badges?.[offer.offer_id]} />
           <div className="airline-line">
             <span className="airline-avatar" aria-hidden="true">{airlineInitials(offer)}</span>
             <h2>{offer.airline}</h2>
@@ -194,11 +216,11 @@ export function LowestFareCard({ offer, airports, travellers = 1 }: { offer: Off
         </div>
         <div className="lowest-purchase">
           <div>
-            <div className="lowest-price">{pkr(offer.price_pkr)}</div>
-            <div className="muted text-xs">per traveller</div>
-            {travellers > 1 && <div className="text-xs mt-1">Estimated {pkr(offer.price_pkr * travellers)} for {travellers} travellers</div>}
+            <div className="lowest-price">{pkr(offer.price_pkr * travellers)}</div>
+            <div className="muted text-xs">{travellers > 1 ? "total for " + travellers + " travellers · " + pkr(offer.price_pkr) + " per person" : "1 traveller · taxes included as shown by the source"}</div>
+            <BagLine offer={offer} travellers={travellers} bagMode={bagMode} />
           </div>
-          <BuyTicket offer={offer} />
+          <BuyTicket offer={offer} travellers={travellers} />
         </div>
       </div>
       {booking.past_departure && booking.upcoming_url && (
@@ -239,7 +261,7 @@ export function airlineInitials(offer: Offer): string {
   return words.length > 1 ? (words[0][0] + words[1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
 }
 
-export function FareCard({ offer, isLowest, travellers }: { offer: Offer; isLowest: boolean; travellers: number }) {
+export function FareCard({ offer, isLowest, travellers, bagMode = "hand", badges }: { offer: Offer; isLowest: boolean; travellers: number; bagMode?: "hand" | "suitcase"; badges?: Badge[] }) {
   return (
     <article className={`fare-card ${isLowest ? "is-lowest" : ""}`}>
       <div className="fare-card-top">
@@ -247,8 +269,8 @@ export function FareCard({ offer, isLowest, travellers }: { offer: Offer; isLowe
           <span className="airline-avatar" aria-hidden="true">{airlineInitials(offer)}</span>
           <div><h3>{offer.airline}</h3><span className="muted text-xs">{offer.departure_date}</span></div>
         </div>
-        {isLowest && <span className="lime-badge">Lowest fare</span>}
       </div>
+      <BadgeList badges={badges} />
       <div className="flight-path">
         <div><strong>{offer.dep_time || "—"}</strong><span>{offer.origin}</span></div>
         <div className="flight-connector">
@@ -262,12 +284,18 @@ export function FareCard({ offer, isLowest, travellers }: { offer: Offer; isLowe
       <FogBadge risk={offer.fog_risk} />
       <div className="fare-card-bottom">
         <div>
-          <div className="fare-card-price">{pkr(offer.price_pkr)}</div>
+          <div className="fare-card-price">{pkr(offer.price_pkr * travellers)}</div>
           <div className="muted text-xs">
-            {travellers > 1 ? `Per traveller · est. ${pkr(offer.price_pkr * travellers)} for ${travellers}` : "Per traveller · Economy"}
+            {travellers > 1 ? `Total for ${travellers} travellers · ${pkr(offer.price_pkr)} per person` : "1 traveller · Economy"}
           </div>
+          <div className="card-details muted text-xs">
+            Flight number: Not confirmed, check with seller<br />
+            Baggage: Not confirmed, check with seller<br />
+            Refund/change: Not confirmed, check with seller
+          </div>
+          <BagLine offer={offer} travellers={travellers} bagMode={bagMode} />
         </div>
-        <BuyTicket offer={offer} compact />
+        <BuyTicket offer={offer} compact travellers={travellers} />
       </div>
       <p className="fare-card-note">{bookingInfo(offer).price_label}</p>
       <FreshnessBadge offer={offer} />

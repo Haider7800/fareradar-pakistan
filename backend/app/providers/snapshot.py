@@ -87,10 +87,33 @@ def search_snapshot(
     route = f"{origin}-{destination}"
     route_rows = latest_route_rows(origin, destination)
     windows = route_windows(origin, destination)
-    window, matched_date = nearest_window(days_to_departure, departure_date, windows)
-    offers = [row for row in route_rows if int(row["days_to_departure"]) == window]
-    if offers:
-        matched_date = offers[0]["departure_date"]
+    saved_dates = sorted({row["departure_date"] for row in route_rows})
+    exact_request = bool(departure_date)
+    alternatives: list[dict] = []
+    if exact_request:
+        # A chosen calendar date is matched exactly. Never show another date under the chosen date.
+        matched_date = departure_date
+        offers = [row for row in route_rows if row["departure_date"] == departure_date]
+        window = int(offers[0]["days_to_departure"]) if offers else None
+        if not offers and saved_dates:
+            try:
+                target = date.fromisoformat(departure_date)
+                near = sorted(saved_dates, key=lambda d: (abs((date.fromisoformat(d) - target).days), d))[:3]
+            except ValueError:
+                near = saved_dates[:3]
+            for d in sorted(near):
+                rows = [row for row in route_rows if row["departure_date"] == d]
+                alternatives.append({
+                    "departure_date": d,
+                    "days_to_departure": int(rows[0]["days_to_departure"]),
+                    "lowest_fare_pkr": min(int(r["price_pkr"]) for r in rows),
+                    "fare_count": len(rows),
+                })
+    else:
+        window, matched_date = nearest_window(days_to_departure, departure_date, windows)
+        offers = [row for row in route_rows if int(row["days_to_departure"]) == window]
+        if offers:
+            matched_date = offers[0]["departure_date"]
     offers = annotate_freshness(offers)
     coverage = route in snapshot_routes()
     collected = offers[0]["retrieved_at"][:10] if offers else COLLECTION_DATE
@@ -99,6 +122,11 @@ def search_snapshot(
         warning = (
             f"No live-collected fare snapshot exists for {route}. "
             "FareRadar will not invent prices. CAA movement frequency may still be shown."
+        )
+    elif exact_request and not offers:
+        warning = (
+            f"No saved fares for {route} on {departure_date}. FareRadar will not invent prices. "
+            f"/ {route} ke liye {departure_date} ko koi saved fare nahi hai."
         )
     elif not offers:
         warning = (
@@ -131,6 +159,9 @@ def search_snapshot(
         "offers": offers,
         "coverage": coverage,
         "warning": warning,
+        "saved_dates": saved_dates,
+        "alternatives": alternatives,
+        "exact_date_requested": exact_request,
     }
     result["freshness"] = search_freshness(result)
     return result

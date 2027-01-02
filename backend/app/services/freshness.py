@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+PKT = timezone(timedelta(hours=5))
 from pathlib import Path
 
 from app.core.config import DATA_DIR
@@ -45,6 +47,31 @@ def freshness_for(offer: dict, now: datetime | None = None) -> dict:
         status = "stale" if stale else "fresh"
     else:
         status = "snapshot"
+    cached = bool(offer.get("cached"))
+    if is_live:
+        state = "Old/Stale" if stale else ("Cached" if cached else "Live")
+    else:
+        state = "Old/Stale" if stale else "Saved"
+    pkt = fetched.astimezone(PKT) if fetched else None
+    collected_at_pkt = pkt.strftime("%Y-%m-%d %H:%M PKT") if pkt else None
+    if age_hours is None:
+        age_text = "age unknown"
+    elif age_hours < 1:
+        age_text = "less than 1 hour ago"
+    elif age_hours < 24:
+        h = int(age_hours)
+        age_text = f"{h} hour{'s' if h != 1 else ''} ago"
+    else:
+        age_text = f"{age_days} day{'s' if age_days != 1 else ''} ago"
+    state_label = {
+        "Live": "Live",
+        "Cached": "Cached live fare",
+        "Saved": "Saved fare",
+        "Old/Stale": "Old saved fare" if not is_live else "Old live fare",
+    }[state]
+    freshness_line = (
+        f"{state_label} · collected {collected_at_pkt} · {age_text}" if collected_at_pkt else f"{state_label} · collection time unknown"
+    )
     verified_date = fetched.date().isoformat() if fetched else None
     if verified_date is None:
         label = "Last verified: unknown"
@@ -61,6 +88,11 @@ def freshness_for(offer: dict, now: datetime | None = None) -> dict:
         "age_hours": round(age_hours, 1) if age_hours is not None else None,
         "age_days": age_days,
         "last_verified_label": label,
+        "fare_state": state,
+        "fare_state_label": state_label,
+        "collected_at_pkt": collected_at_pkt,
+        "age_text": age_text,
+        "freshness_line": freshness_line,
         "freshness_note": CHECK_BEFORE_PAYING if (stale or not is_live) else "Live fare fetched within the last 6 hours. The booking site shows the final price.",
     }
 

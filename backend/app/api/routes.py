@@ -108,7 +108,6 @@ def meta():
         "llm_enabled": settings.llm_ready,
         "currency": "PKR",
         "inventory": data_inventory(),
-        "budget": budget_snapshot(),
         "examples": [
             "Best value flight from Karachi to Lahore 7 days out",
             "Cheapest nonstop flight from Lahore to Karachi under 30,000 PKR",
@@ -361,7 +360,8 @@ def model_predict(payload: dict):
 
 @router.get("/budget")
 def budget():
-    return budget_snapshot()
+    # Credit and budget counts are internal and not shown to the public.
+    raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "This API path does not exist."})
 
 
 @router.post("/alerts/check")

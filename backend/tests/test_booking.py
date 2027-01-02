@@ -140,7 +140,7 @@ def test_booking_lookup_spends_one_credit_and_caches(live_settings, monkeypatch)
     body = response.json()
     assert body["url"] == "https://www.airblue.com/checkout"
     assert body["seller"] == "Airblue"
-    assert body["credits_spent"] == 1
+    assert "credits_spent" not in body  # credit counts are not public
     serp = [c for c in calls if c.url.host == "serpapi.com"]
     assert len(serp) == 1
     assert serp[0].url.params["booking_token"] == "token-abc"
@@ -149,7 +149,7 @@ def test_booking_lookup_spends_one_credit_and_caches(live_settings, monkeypatch)
     assert budget_snapshot()["month_used"] == before + 1
 
     again = client.get(url).json()
-    assert again["credits_spent"] == 0
+    assert "credits_spent" not in again  # credit counts are not public
     assert len([c for c in calls if c.url.host == "serpapi.com"]) == 1
 
 
@@ -164,7 +164,7 @@ def test_booking_lookup_respects_budget_and_signature(live_settings, monkeypatch
     response = client.get(url)
     assert response.status_code == 200
     body = response.json()
-    assert body["credits_spent"] == 0
+    assert "credits_spent" not in body  # credit counts are not public
     assert body["url"] == google_flights_link("KHI", "LHE", "2027-01-10")
     assert "budget" in body["warning"].lower()
     assert calls == []
@@ -199,7 +199,7 @@ def test_agent_cheapest_answer_includes_booking():
     assert answer["booking"]["url"] in answer["text"]
     assert answer["text"] in body["explanation"]["bullets"]
     assert body["trace"][-1]["tool"] == "cheapest_ticket_booking"
-    assert body["credits_spent"] == 0
+    assert "credits_spent" not in body  # credit counts are not public
 
 
 def test_live_agent_search_attaches_booking(live_settings, monkeypatch):

@@ -13,16 +13,14 @@ def test_verdict_uses_quantile_fair_range():
     good = fair_price_verdict("LHE", "KHI", "Fly Jinnah", "2027-01-10", low - 1)
     inside = fair_price_verdict("LHE", "KHI", "Fly Jinnah", "2027-01-10", (low + high) // 2)
     above = fair_price_verdict("LHE", "KHI", "Fly Jinnah", "2027-01-10", high + 1)
-    assert good["verdict"] == "good_deal"
-    assert inside["verdict"] == "fair"
-    assert above["verdict"] == "overpriced"
     for v in (good, inside, above):
-        assert v["label"].split(". ")[1].startswith("Fair range PKR ") or "Fair range PKR " in v["label"]
-        assert "percentile" in v["label"]
-        assert 1 <= v["percentile"] <= 99
+        assert v["verdict"] == "experimental"
+        assert "Good deal" not in v["label"] and "percentile" not in v["label"]
+        assert "Experimental estimate" in v["label"] or "Not enough evidence" in v["label"]
+        assert "Measured coverage" in v["estimate_note"]
     assert "mae_pkr" not in inside
     assert "4,775" not in inside["estimate_note"]
-    assert "model estimate" in inside["estimate_note"].lower()
+    assert "experimental estimate" in inside["estimate_note"].lower()
     assert inside["site_url"] == "https://fareradar-pakistan.vercel.app"
 
 
@@ -36,7 +34,7 @@ def test_fair_price_endpoint_and_validation():
     assert body["price_paid_pkr"] == 32080
     assert body["fair_price_pkr"] > 0
     assert body["fair_low_pkr"] <= body["fair_high_pkr"]
-    assert body["verdict"] in {"good_deal", "fair", "overpriced"}
+    assert body["verdict"] == "experimental"
     bad = client.post("/api/fair-price", json={
         "origin": "LHE", "destination": "DXB", "airline": "Airblue",
         "departure_date": "2027-01-03", "price_paid": 20000,

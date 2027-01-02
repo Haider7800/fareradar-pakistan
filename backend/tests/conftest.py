@@ -1,4 +1,7 @@
 import os
+
+os.environ["FARERADAR_DISABLE_RATE_LIMIT"] = "1"
+import os
 import sys
 from pathlib import Path
 

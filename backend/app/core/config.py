@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     hourly_search_limit: int = 10
     database_url: str = _default_database_url()
     default_currency: str = "PKR"
-    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000"
+    allowed_origins: str = "https://fareradar-pakistan.vercel.app,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000"
     serpapi_timeout_seconds: float = 30.0
 
     @property

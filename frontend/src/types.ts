@@ -51,6 +51,8 @@ export type Offer = {
   is_stale?: boolean;
   age_days?: number | null;
   last_verified_label?: string;
+  freshness_line?: string;
+  fare_state?: string;
   freshness_note?: string;
   cost_score?: number;
   norm_price?: number;
@@ -131,6 +133,8 @@ export type SearchResponse = {
     source_label: string;
     retrieved_at: string;
     warning?: string | null;
+    alternatives?: { departure_date: string; days_to_departure: number; lowest_fare_pkr: number; fare_count: number }[];
+    saved_dates?: string[];
     offers: Offer[];
     eligible_offer_count?: number;
     freshness?: import("./VerdictPanel").Freshness;

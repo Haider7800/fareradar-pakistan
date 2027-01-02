@@ -60,7 +60,7 @@ def test_agent_pipeline_trace_and_grounded_pick():
     assert pick["source_label"]
     assert pick["retrieved_at"]
     assert body["explanation"]["grounded"] is True
-    assert body["credits_spent"] == 0
+    assert "credits_spent" not in body  # credit counts are not public
     assert body["mode"] == "snapshot"
 
 
@@ -68,7 +68,7 @@ def test_agent_rejects_dubai_with_zero_credits():
     response = client.post("/api/agent/query", json={"query": "Flights from LHE to DXB 7 days out"})
     body = response.json()
     assert body["error"]["code"] == "DOMESTIC_ONLY"
-    assert body["credits_spent"] == 0
+    assert "credits_spent" not in body  # credit counts are not public
     assert body["trace"][0]["tool"] == "validate_pk_route"
     assert body["trace"][0]["status"] == "rejected"
     search_step = next(step for step in body["trace"] if step["tool"] == "search_domestic_fares")

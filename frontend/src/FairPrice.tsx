@@ -42,7 +42,7 @@ function drawCard(canvas: HTMLCanvasElement, v: Verdict) {
   ctx.fillText("FareRadar Pakistan", 80, 120);
   ctx.fillStyle = "#9fb0cc";
   ctx.font = "500 28px Outfit, sans-serif";
-  ctx.fillText("Fair price verdict", 80, 170);
+  ctx.fillText("Experimental estimate", 80, 170);
 
   ctx.fillStyle = "#f4f7fb";
   ctx.font = "700 64px Outfit, sans-serif";
@@ -57,7 +57,7 @@ function drawCard(canvas: HTMLCanvasElement, v: Verdict) {
   ctx.fillStyle = "#9fb0cc";
   ctx.font = "500 28px Outfit, sans-serif";
   ctx.fillText("Price paid", 120, 455);
-  ctx.fillText("Fair range, 80% interval (model estimate)", 120, 625);
+  ctx.fillText("Experimental estimate range", 120, 625);
   ctx.fillStyle = "#f4f7fb";
   ctx.font = "700 52px Outfit, sans-serif";
   ctx.fillText(money(v.price_paid_pkr), 120, 520);
@@ -172,7 +172,7 @@ export default function FairPrice({ offer, airports }: { offer: Offer | null; ai
     if (blob && navigator.canShare) {
       const file = new File([blob], "fareradar-fair-price.png", { type: "image/png" });
       if (navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: "FareRadar fair price", text: shareText(verdict) });
+        await navigator.share({ files: [file], title: "FareRadar experimental estimate", text: shareText(verdict) });
         return;
       }
     }
@@ -185,9 +185,9 @@ export default function FairPrice({ offer, airports }: { offer: Offer | null; ai
 
   return (
     <section className="panel fair-price" id="fair-price" data-testid="fair-price">
-      <p className="eyebrow">Fair price</p>
-      <h2>Check my fare</h2>
-      <p className="muted text-sm">Compare a price you paid with the trained model's fair range (10th to 90th percentile). This is a model estimate, not a live quote.</p>
+      <p className="eyebrow">Experimental estimate</p>
+      <h2>Compare my fare with an experimental estimate</h2>
+      <p className="muted text-sm">Compare a price you paid with the model's estimated range for this route. This is an experimental estimate, not a live quote. / Yeh tajurbati andaza hai, live price nahi.</p>
       <form className="fair-form" onSubmit={onSubmit}>
         <label>Route from
           <select aria-label="Fair price origin" value={origin} onChange={(e) => setOrigin(e.target.value)}>
@@ -216,10 +216,10 @@ export default function FairPrice({ offer, airports }: { offer: Offer | null; ai
       {verdict && (
         <div className="fair-result">
           <p className={"fair-verdict is-" + verdict.verdict} data-testid="fair-verdict">{verdict.label}</p>
-          <p>Price paid: <strong>{money(verdict.price_paid_pkr)}</strong> · Fair range: <strong>{money(verdict.fair_low_pkr)} – {money(verdict.fair_high_pkr)}</strong> (80% interval) · about the <strong>{verdict.percentile}th percentile</strong></p>
+          <p>Price paid: <strong>{money(verdict.price_paid_pkr)}</strong> · Experimental estimate range: <strong>{money(verdict.fair_low_pkr)} – {money(verdict.fair_high_pkr)}</strong></p>
           <p className="muted text-sm">{verdict.estimate_note}</p>
           {verdict.notes.map((note) => <p key={note} className="muted text-sm">{note}</p>)}
-          <canvas ref={canvasRef} className="fair-canvas" width={1080} height={1080} aria-label="Fair price share card" />
+          <canvas ref={canvasRef} className="fair-canvas" width={1080} height={1080} aria-label="Experimental estimate share card" />
           <div className="fair-actions">
             <button type="button" className="secondary-button" onClick={download}>Download PNG</button>
             <button type="button" className="secondary-button" onClick={shareCard}>Share card</button>
@@ -232,5 +232,5 @@ export default function FairPrice({ offer, airports }: { offer: Offer | null; ai
 }
 
 function shareText(v: Verdict) {
-  return "FareRadar fair price: " + v.origin + " to " + v.destination + " on " + v.airline + ", " + v.departure_date + ". Paid " + money(v.price_paid_pkr) + ". Fair range " + money(v.fair_low_pkr) + " to " + money(v.fair_high_pkr) + " (80% interval). " + v.label + " Model estimate. " + SITE;
+  return "FareRadar experimental estimate: " + v.origin + " to " + v.destination + " on " + v.airline + ", " + v.departure_date + ". Paid " + money(v.price_paid_pkr) + ". Experimental estimate range " + money(v.fair_low_pkr) + " to " + money(v.fair_high_pkr) + ". " + v.label + " Experimental estimate, not a live quote. " + SITE;
 }

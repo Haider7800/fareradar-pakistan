@@ -53,7 +53,7 @@ def test_alert_below_and_above_target_use_recorded_fares():
     )
     below, watching, equal = body["results"]
     assert body["mode"] == "snapshot"
-    assert body["credits_spent"] == 0
+    assert "credits_spent" not in body  # credit counts are not public
     assert [r["id"] for r in body["results"]] == ["below", "watching", "equal"]
     assert fare == 22460
     assert below["status"] == "below_target"
@@ -147,13 +147,13 @@ def test_live_alerts_share_provider_and_reuse_recent_results(live):
         ("KHI", "LHE", "2027-01-11"),
         ("KHI", "LHE", "2027-01-08"),
     ]
-    assert body["credits_spent"] == 3
+    assert "credits_spent" not in body  # credit counts are not public
     assert body["results"][0]["status"] == "below_target"
     assert body["results"][0]["cheapest"]["booking"]["lookup_url"].startswith("/api/fares/booking?")
     assert body["results"][1]["status"] == "watching"
 
     again = check(alert(departure_date="2027-01-10"))
-    assert again["credits_spent"] == 0
+    assert "credits_spent" not in again  # credit counts are not public
     assert len(calls) == 3
 
 
@@ -190,7 +190,7 @@ def test_live_alert_errors_and_limits(live, monkeypatch):
     limited = check(alert())
     assert limited["results"][0]["status"] != "error"
     assert limited["results"][0]["mode"] == "snapshot"
-    assert limited["credits_spent"] == 0
+    assert "credits_spent" not in limited  # credit counts are not public
 
 
 @pytest.mark.parametrize("query,status", [
@@ -207,7 +207,7 @@ def test_agent_answers_price_alert_questions_without_llm(query, status):
     assert [step["tool"] for step in body["trace"]] == ["price_alert_check"]
     assert body["price_alert"]["status"] == status
     assert body["explanation"]["title"] == body["price_alert"]["message"]
-    assert body["credits_spent"] == 0
+    assert "credits_spent" not in body  # credit counts are not public
     assert body["booking_answer"] is None
     if status == "below_target":
         assert body["price_alert"]["cheapest"]["price_pkr"] == min(recorded(["2027-01-05"]))
@@ -247,4 +247,4 @@ def test_agent_rejects_incomplete_or_invalid_price_alerts(query):
     assert response.status_code == 200
     body = response.json()
     assert body["error"]
-    assert body["credits_spent"] == 0
+    assert "credits_spent" not in body  # credit counts are not public

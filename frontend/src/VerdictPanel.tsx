@@ -54,8 +54,7 @@ export function FreshnessBadge({ offer }: { offer: Offer }) {
   const status = offer.freshness_status ?? "snapshot";
   return (
     <span className={"fresh-badge is-" + status} title={offer.freshness_note ?? undefined} data-testid="freshness-badge">
-      {label}
-      {status === "snapshot" ? " · saved snapshot" : status === "stale" ? " · stale" : " · live"}
+      {offer.freshness_line ?? label}
     </span>
   );
 }
@@ -64,7 +63,7 @@ export function StaleBanner({ freshness }: { freshness?: Freshness | null }) {
   if (!freshness?.show_stale_banner || !freshness.banner) return null;
   return (
     <div className="stale-banner" role="status" data-testid="stale-banner">
-      <strong>{freshness.freshness_status === "snapshot" ? "Saved data" : "Stale data"}:</strong> {freshness.banner}
+      {freshness.banner}
     </div>
   );
 }
@@ -107,9 +106,9 @@ export default function VerdictPanel({ verdict }: { verdict?: Verdict | null }) 
         <Card title="Cheapest" offer={verdict.cheapest} note="Lowest returned fare" tone="lime" />
         <Card title="Fastest" offer={verdict.fastest} note="Shortest flight time" tone="cyan" />
         <Card
-          title="Best value"
+          title="Best overall"
           offer={verdict.best_value}
-          note={w ? "Price " + Math.round(w.price * 100) + "% · time " + Math.round(w.duration * 100) + "% · stops " + Math.round(w.stops * 100) + "%" : "Weighted price, time and stops"}
+          note="Good balance of price, flight time and stops"
           tone="amber"
         />
         <div className={"verdict-card timing is-" + t.decision} data-testid="book-or-wait">

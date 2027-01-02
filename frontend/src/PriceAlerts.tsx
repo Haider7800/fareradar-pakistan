@@ -57,6 +57,7 @@ export type AlertResult = {
   cheapest: Offer | null;
   dates_checked: string[];
   source_label: string;
+  freshness_line?: string;
   note?: string;
 };
 
@@ -165,7 +166,7 @@ export function AgentAlertAnswer({ alert, onSave }: { alert: AlertResult; onSave
   return (
     <div className="agent-alert-answer">
       <p className="muted text-sm">
-        Target: below {pkr(alert.target_price_pkr)} · {alert.source_label}
+        Target: below {pkr(alert.target_price_pkr)} · {alert.source_label}{alert.freshness_line ? " · " + alert.freshness_line : ""}
         {alert.dates_checked.length > 0 && <> · Dates checked: {alert.dates_checked.join(", ")}</>}
       </p>
       {alert.status === "below_target" && alert.cheapest && <BuyTicket offer={alert.cheapest} compact />}
@@ -184,6 +185,17 @@ type Props = {
 };
 
 export default function PriceAlerts({ airports, liveAvailable, hidden, onCountChange }: Props) {
+  const [latestSaved, setLatestSaved] = useState<string | null>(null);
+  useEffect(() => {
+    fetch("/api/fares/snapshot")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        const lines = (body?.offers ?? []).map((o: { freshness_line?: string }) => o.freshness_line).filter(Boolean) as string[];
+        const m = lines[0]?.match(/collected ([0-9-]+ [0-9:]+ PKT)/);
+        if (m) setLatestSaved(m[1].replace(" PKT", ""));
+      })
+      .catch(() => undefined);
+  }, []);
   const [alerts, setAlerts] = useState<SavedAlert[]>(loadAlerts);
   const [results, setResults] = useState<Record<string, AlertResult>>({});
   const [origin, setOrigin] = useState("KHI");
@@ -476,8 +488,8 @@ export default function PriceAlerts({ airports, liveAvailable, hidden, onCountCh
         <p><strong>Saved only in this browser.</strong> Alerts are checked when you open or reload the site, when you create an alert, or when you click Check now. Nothing checks fares while the site is closed.</p>
         <p>
           {liveAvailable
-            ? "Live data is enabled. Checks refresh fares from Google Flights and reuse recent live results for up to 30 minutes. Each new live search uses 1 SerpApi credit per route and date."
-            : "Fares are from the saved 20 Dec 2026 snapshot. Alerts compare against this snapshot until live data is enabled; then checks refresh fares with live data."}
+            ? "Live data is enabled. Checks refresh fares from Google Flights and reuse recent live results for up to 30 minutes."
+            : "Alerts compare against saved fares from the newest saved snapshot" + (latestSaved ? " (collected " + latestSaved + " PKT)" : "") + ". Saved fares are not live prices. / Alerts sab se naye saved snapshot ke fares se compare hote hain."}
         </p>
       </div>
 
@@ -571,6 +583,7 @@ export default function PriceAlerts({ airports, liveAvailable, hidden, onCountCh
                 {r && (
                   <div className="price-alert-source muted">
                     <p>{r.source_label}</p>
+                    {r.freshness_line && <p className="muted text-xs" data-testid="alert-freshness">{r.freshness_line}{r.cheapest?.source_label ? " · " + r.cheapest.source_label : ""}</p>}
                     {r.dates_checked.length > 0 && <p>Dates checked: {r.dates_checked.join(", ")}</p>}
                   </div>
                 )}

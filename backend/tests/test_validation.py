@@ -36,7 +36,7 @@ def test_search_endpoint_rejects_international_before_provider():
     assert response.status_code == 422
     detail = response.json()["detail"]
     assert detail["code"] == "DOMESTIC_ONLY"
-    assert detail["credits_spent"] == 0
+    assert "credits_spent" not in detail  # credit counts are not public
 
 
 def test_faisalabad_is_lyp_not_fsd():

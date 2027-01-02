@@ -255,9 +255,9 @@ export function ModeSwitch({ mode, onChange }: { mode: TravelMode; onChange: (m:
   );
 }
 
-export default function GroundTravel({ mode }: { mode: Exclude<TravelMode, "flights"> }) {
-  const [origin, setOrigin] = useState("LHE");
-  const [destination, setDestination] = useState("KHI");
+export default function GroundTravel({ mode, initialOrigin, initialDestination }: { mode: Exclude<TravelMode, "flights">; initialOrigin?: string; initialDestination?: string }) {
+  const [origin, setOrigin] = useState(initialOrigin || "LHE");
+  const [destination, setDestination] = useState(initialDestination && initialDestination !== initialOrigin ? initialDestination : "KHI");
   const [sort, setSort] = useState<"cheapest" | "fastest">("cheapest");
   const [ground, setGround] = useState<GroundResult | null>(null);
   const [compare, setCompare] = useState<CompareResult | null>(null);
@@ -351,7 +351,7 @@ export default function GroundTravel({ mode }: { mode: Exclude<TravelMode, "flig
             <CompareCard label="Train" item={compare.modes.train} cheapest={compare.cheapest_mode === "train"} fastest={compare.fastest_mode === "train"} route={origin + "-" + destination} />
           </div>
           <p className="ground-disclaimer">
-            Bus and train snapshot collected {compare.collected_on}. Flight fares are from the saved flight snapshot collected 2026-12-20, for departures on or after today.
+            Bus and train snapshot collected {compare.collected_on}. Flight fares are from the newest saved flight snapshot, for departures on or after today.
           </p>
         </>
       )}

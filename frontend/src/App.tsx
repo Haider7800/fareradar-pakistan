@@ -14,11 +14,86 @@ import PriceAlerts, { AgentAlertAnswer, SAVE_AGENT_ALERT } from "./PriceAlerts";
 import GroundTravel, { ModeSwitch } from "./GroundTravel";
 import HolidayCalendar from "./HolidayCalendar";
 import FairPrice from "./FairPrice";
+import HowItWorks from "./HowItWorks";
+import BeforeYouFly from "./BeforeYouFly";
+import AirportPicker from "./AirportPicker";
 import VerdictPanel, { StaleBanner } from "./VerdictPanel";
 import type { TravelMode } from "./GroundTravel";
 import type { AlertResult } from "./PriceAlerts";
 import type { Airport, CorridorKpi, Meta, Offer, SearchResponse, SurgeCurve } from "./types";
 
+
+function nextWeekend(): string {
+  // Coming Saturday in Pakistan time (today if today is Saturday).
+  const today = pakistanDate();
+  const dow = new Date(today + "T00:00:00Z").getUTCDay();
+  return pakistanDate((6 - dow + 7) % 7);
+}
+
+function eidWeekDate(): string {
+  // Start of the next Eid al-Fitr travel week if known, otherwise one week ahead.
+  const today = pakistanDate();
+  const eid = "2027-03-10";
+  return eid >= today ? eid : pakistanDate(7);
+}
+
+export function travellersFromQuery(text: string): number | null {
+  const words: Record<string, number> = { two: 2, do: 2, three: 3, teen: 3, four: 4, char: 4, five: 5, panch: 5 };
+  const unit = "(?:people|persons?|adults?|travell?ers|passengers|pax|log|logon|afrad|banday|bande|members)";
+  const m = text.match(new RegExp("\\b(\\d{1,2}|" + Object.keys(words).join("|") + ")\\s+" + unit + "\\b", "i"));
+  if (!m) return null;
+  const n = /^\d+$/.test(m[1]) ? Number(m[1]) : words[m[1].toLowerCase()];
+  return n >= 1 && n <= 9 ? n : null;
+}
+
+export type Badge = { kind: "Cheapest" | "Fastest" | "Best overall"; reason: string };
+
+export function badgeMap(offers: Offer[]): Record<string, Badge[]> {
+  const out: Record<string, Badge[]> = {};
+  const list = offers.filter((o) => typeof o.price_pkr === "number");
+  if (!list.length) return out;
+  const add = (o: Offer, b: Badge) => { (out[o.offer_id] ??= []).push(b); };
+  const cheap = [...list].sort((a, b) => a.price_pkr - b.price_pkr || a.duration_minutes - b.duration_minutes)[0];
+  const fast = [...list].sort((a, b) => a.duration_minutes - b.duration_minutes || a.price_pkr - b.price_pkr)[0];
+  const pr = list.map((o) => o.price_pkr), du = list.map((o) => o.duration_minutes), st = list.map((o) => o.stops);
+  const norm = (v: number, arr: number[]) => { const lo = Math.min(...arr), hi = Math.max(...arr); return hi > lo ? (v - lo) / (hi - lo) : 0; };
+  const best = [...list].sort((a, b) => (0.6 * norm(a.price_pkr, pr) + 0.25 * norm(a.duration_minutes, du) + 0.15 * norm(a.stops, st)) - (0.6 * norm(b.price_pkr, pr) + 0.25 * norm(b.duration_minutes, du) + 0.15 * norm(b.stops, st)) || a.price_pkr - b.price_pkr)[0];
+  add(cheap, { kind: "Cheapest", reason: "Lowest price of the " + list.length + " fares found" });
+  add(fast, { kind: "Fastest", reason: "Shortest flight time: " + fast.duration_text });
+  add(best, { kind: "Best overall", reason: best.offer_id === cheap.offer_id ? "Low price with a good flight time" : "Good mix of price, flight time and stops" });
+  return out;
+}
+
+function VoiceButton({ onText, disabled }: { onText: (text: string) => void; disabled: boolean }) {
+  const [listening, setListening] = useState(false);
+  const w = window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
+  const Ctor = typeof window !== "undefined" ? w.SpeechRecognition || w.webkitSpeechRecognition : undefined;
+  if (!Ctor) return null;
+  return (
+    <button
+      type="button"
+      className="secondary-button mic-button"
+      aria-label="Search by voice"
+      title="Bol kar poochein / Search by voice"
+      disabled={disabled || listening}
+      onClick={() => {
+        const rec = new Ctor();
+        rec.lang = "en-PK";
+        rec.interimResults = false;
+        rec.onresult = (e: any) => {
+          const text = String(e.results?.[0]?.[0]?.transcript || "").trim();
+          if (text) onText(text);
+        };
+        rec.onend = () => setListening(false);
+        rec.onerror = () => setListening(false);
+        setListening(true);
+        rec.start();
+      }}
+    >
+      {listening ? "Listening…" : "🎤"}
+    </button>
+  );
+}
 
 export default function App() {
   const [tab, setTab] = useState<"radar" | "caa" | "history" | "alerts">(() => window.location.hash === "#alerts" ? "alerts" : "radar");
@@ -34,6 +109,12 @@ export default function App() {
   const [origin, setOrigin] = useState("KHI");
   const [destination, setDestination] = useState("LHE");
   const [windowDays, setWindowDays] = useState(initialBookingWindow);
+  const [departDate, setDepartDate] = useState<string>(() => pakistanDate(initialBookingWindow()));
+  const [resultsStale, setResultsStale] = useState(false);
+  const [bagMode, setBagMode] = useState<"hand" | "suitcase">("hand");
+  const [dataRoutes, setDataRoutes] = useState<string[]>([]);
+  const [agentTravellers, setAgentTravellers] = useState<number | null>(null);
+  const howPage = window.location.pathname.startsWith("/how-it-works") || window.location.pathname.startsWith("/data");
   const [savedWindows, setSavedWindows] = useState(SNAPSHOT_DATES);
   const [useLive, setUseLive] = useState(false);
   const [liveDate, setLiveDate] = useState(() => pakistanDate(7));
@@ -68,6 +149,7 @@ export default function App() {
         setMeta(metaBody);
         setAirports(airportBody);
         setCorridors(corridorBody.lowest_fares);
+        setDataRoutes(corridorBody.snapshot_routes ?? []);
         setCaa(caaBody);
       })
       .catch((err) => setError(err.message));
@@ -95,7 +177,7 @@ export default function App() {
       .catch((err) => setError(err.message));
   }, [weights.price, weights.duration, weights.stops, hourlyRate, offers]);
 
-  async function runSearch(nextOrigin = origin, nextDestination = destination, nextWindow = windowDays, snapshotOnly = false) {
+  async function runSearch(nextOrigin = origin, nextDestination = destination, nextWindow = windowDays, snapshotOnly = false, nextDate: string | null = departDate) {
     if (nextOrigin === nextDestination) {
       setError("Origin and destination are the same. Please choose two different cities. / Rawangi aur manzil ek hi hain. Do mukhtalif shehar chunein.");
       return;
@@ -104,6 +186,7 @@ export default function App() {
     setShowAll(false);
     setLoading(true);
     setError(null);
+    setResultsStale(false);
     try {
       const live = !snapshotOnly && useLive && meta?.mode === "live";
       const body = await searchFares({
@@ -111,7 +194,7 @@ export default function App() {
         ...(live && liveDate ? { departure_date: liveDate } : {}),
         origin: nextOrigin,
         destination: nextDestination,
-        days_to_departure: nextWindow,
+        ...(nextDate ? { departure_date: nextDate } : { days_to_departure: nextWindow }),
         price_weight: weights.price,
         duration_weight: weights.duration,
         stops_weight: weights.stops,
@@ -120,6 +203,7 @@ export default function App() {
       setResult(body);
       setRanked(body.ranking?.ranked ?? body.search?.offers ?? []);
       setPick(body.ranking?.pick ?? null);
+      if (body.search?.departure_date) setDepartDate(body.search.departure_date);
       const surge = await fetchSurge(`${nextOrigin}-${nextDestination}`);
       setCurve(surge);
     } catch (err) {
@@ -131,7 +215,6 @@ export default function App() {
 
   async function runAgent(prompt = query) {
     setAskedAgent(true);
-    setShowAll(false);
     setLoading(true);
     setError(null);
     try {
@@ -161,6 +244,9 @@ export default function App() {
       if (known.has(parsedOrigin)) setOrigin(parsedOrigin);
       if (known.has(parsedDest)) setDestination(parsedDest);
       if (body.search?.days_to_departure) setWindowDays(parsedWindow);
+      if (body.search?.departure_date) setDepartDate(body.search.departure_date);
+      setResultsStale(false);
+      setAgentTravellers(travellersFromQuery(prompt));
       setRanked(body.ranking?.ranked ?? body.search?.offers ?? []);
       setPick(body.ranking?.pick ?? null);
       if (body.search?.route) {
@@ -171,6 +257,36 @@ export default function App() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function invalidateResults() {
+    setResultsStale(true);
+  }
+
+  useEffect(() => {
+    if (!result) return;
+    try {
+      sessionStorage.setItem("fareradar-last-run", JSON.stringify({ trace: result.trace ?? [], offers: result.search?.offers ?? [] }));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [result]);
+
+  function changeOrigin(value: string) {
+    setOrigin(value);
+    invalidateResults();
+  }
+
+  function changeDestination(value: string) {
+    setDestination(value);
+    invalidateResults();
+  }
+
+  function changeDate(value: string) {
+    setDepartDate(value);
+    const days = Math.round((Date.parse(value + "T00:00:00Z") - Date.parse(pakistanDate() + "T00:00:00Z")) / 86400000);
+    if (Number.isFinite(days)) setWindowDays(days);
+    invalidateResults();
   }
 
   function selectRoute(route: string) {
@@ -197,6 +313,7 @@ export default function App() {
 
   const displayOffers = ranked.length ? ranked : offers;
   const lowest = cheapestOffer(offers.length ? offers : displayOffers);
+  const badges = useMemo(() => badgeMap(offers), [offers]);
 
   function submitSnapshotDay(days: number) {
     setUseLive(false);
@@ -209,12 +326,20 @@ export default function App() {
 
   const [travellers, setTravellers] = useState(1);
   const [fareView, setFareView] = useState<"cards" | "table">("cards");
-  const [cardSort, setCardSort] = useState<"price" | "recommended">("price");
+  const [cardSort, setCardSort] = useState<"cheapest" | "fastest" | "best" | "earliest">("cheapest");
   const [showAll, setShowAll] = useState(false);
 
   const cardOffers = useMemo(() => {
     const list = [...(ranked.length ? ranked : (result?.search?.offers ?? []))];
-    if (cardSort === "price") list.sort((a, b) => a.price_pkr - b.price_pkr || a.duration_minutes - b.duration_minutes);
+    if (cardSort === "cheapest") list.sort((a, b) => a.price_pkr - b.price_pkr || a.duration_minutes - b.duration_minutes);
+    if (cardSort === "fastest") list.sort((a, b) => a.duration_minutes - b.duration_minutes || a.price_pkr - b.price_pkr);
+    if (cardSort === "earliest") list.sort((a, b) => (a.dep_time || "99:99").localeCompare(b.dep_time || "99:99") || a.price_pkr - b.price_pkr);
+    if (cardSort === "best") {
+      const pr = list.map((o) => o.price_pkr), du = list.map((o) => o.duration_minutes), st = list.map((o) => o.stops);
+      const norm = (v: number, arr: number[]) => { const lo = Math.min(...arr), hi = Math.max(...arr); return hi > lo ? (v - lo) / (hi - lo) : 0; };
+      const score = (o: Offer) => 0.6 * norm(o.price_pkr, pr) + 0.25 * norm(o.duration_minutes, du) + 0.15 * norm(o.stops, st);
+      list.sort((a, b) => score(a) - score(b) || a.price_pkr - b.price_pkr);
+    }
     return list;
   }, [ranked, result, cardSort]);
 
@@ -227,6 +352,13 @@ export default function App() {
 
   return (
     <div className="site-shell">
+      {howPage ? (
+        <>
+          <header className="topbar"><div className="container topbar-inner"><a className="brand" href="/"><span className="brand-mark" aria-hidden="true"><PlaneIcon /></span><span>Fare<span className="brand-accent">Radar</span><small>Pakistan</small></span></a><a href="/">← Fare search</a></div></header>
+          <HowItWorks />
+        </>
+      ) : (
+      <>
       <header className="topbar">
         <div className="container topbar-inner">
           <button type="button" className="brand" onClick={() => changeTab("radar")} aria-label="FareRadar Pakistan home">
@@ -235,8 +367,7 @@ export default function App() {
           </button>
           <nav className="main-nav" aria-label="Main navigation">
             <button type="button" aria-current={tab === "radar" ? "page" : undefined} onClick={() => changeTab("radar")}>Fare radar</button>
-            <button type="button" aria-current={tab === "caa" ? "page" : undefined} onClick={() => changeTab("caa")}>CAA intelligence</button>
-            <button type="button" aria-current={tab === "history" ? "page" : undefined} onClick={() => changeTab("history")}>Fare history &amp; trained model</button>
+            <a href="/how-it-works">How it works</a>
             <button type="button" aria-current={tab === "alerts" ? "page" : undefined} onClick={() => changeTab("alerts")}>My alerts{alertCount > 0 ? " (" + alertCount + ")" : ""}</button>
           </nav>
           <div className="mode-badge" title={"Collected " + (meta?.inventory.snapshot_collected_at ?? "2026-12-20T04:30:00+05:00")}>
@@ -319,7 +450,7 @@ export default function App() {
         {tab === "radar" && (
           <ModeSwitch mode={travelMode} onChange={(m) => { setTravelMode(m); window.history.replaceState(null, "", m === "flights" ? window.location.pathname : "#" + m); }} />
         )}
-        {tab === "radar" && travelMode !== "flights" && <GroundTravel mode={travelMode} />}
+        {tab === "radar" && travelMode !== "flights" && <GroundTravel mode={travelMode} initialOrigin={origin} initialDestination={destination} />}
 
         {tab === "radar" && (
           <section className="search-panel flight-only" id="search">
@@ -337,53 +468,42 @@ export default function App() {
                 <div className="route-fields">
                   <label className="search-field">
                     <span>From</span>
-                    <select value={origin} onChange={(e) => setOrigin(e.target.value)} aria-label="Origin">
-                      {airports.map((a) => <option key={a.iata_code} value={a.iata_code}>{a.municipality} ({a.iata_code})</option>)}
-                    </select>
+                    <AirportPicker airports={airports} value={origin} other={destination} side="from" dataRoutes={dataRoutes} onChange={changeOrigin} label="Origin" />
                     <small>Departure airport</small>
                   </label>
-                  <button type="button" className="swap-button" aria-label="Swap origin and destination" onClick={() => { const old = origin; setOrigin(destination); setDestination(old); }}>⇄</button>
+                  <button type="button" className="swap-button" aria-label="Swap origin and destination" onClick={() => { const old = origin; setOrigin(destination); setDestination(old); invalidateResults(); }}>⇄</button>
                   <label className="search-field">
                     <span>To</span>
-                    <select value={destination} onChange={(e) => setDestination(e.target.value)} aria-label="Destination">
-                      {airports.map((a) => <option key={a.iata_code} value={a.iata_code}>{a.municipality} ({a.iata_code})</option>)}
-                    </select>
+                    <AirportPicker airports={airports} value={destination} other={origin} side="to" dataRoutes={dataRoutes} onChange={changeDestination} label="Destination" />
                     <small>Arrival airport</small>
                   </label>
                 </div>
-                {useLive && meta?.mode === "live" ? (
-                  <label className="search-field">
-                    <span>Depart</span>
-                    <input type="date" min={pakistanDate()} value={liveDate} onChange={(e) => setLiveDate(e.target.value)} aria-label="Live departure date" />
-                    <small>Choose your travel date</small>
-                  </label>
-                ) : (
-                  <label className="search-field">
-                    <span>Depart</span>
-                    <select value={windowDays} onChange={(e) => setWindowDays(Number(e.target.value))} aria-label="Booking window">
-                      {[...savedWindows].sort((a, b) => a.days - b.days).map((d) => (
-                        <option key={d.days} value={d.days}>{shortDate(d.date)} · {d.days} days out{d.date < pakistanDate() ? " (past)" : ""}</option>
-                      ))}
-                    </select>
-                    <small>{windowDays}-day booking window</small>
-                  </label>
-                )}
+                <label className="search-field">
+                  <span>Depart</span>
+                  <input type="date" min={pakistanDate()} max={pakistanDate(330)} value={departDate} onChange={(e) => changeDate(e.target.value)} aria-label="Departure date" />
+                  <small>Choose your travel date</small>
+                </label>
                 <label className="search-field">
                   <span>Travellers</span>
-                  <select value={travellers} onChange={(e) => setTravellers(Number(e.target.value))} aria-label="Travellers">
+                  <select value={travellers} onChange={(e) => { setTravellers(Number(e.target.value)); setAgentTravellers(null); invalidateResults(); }} aria-label="Travellers">
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{n} {n === 1 ? "adult" : "adults"}</option>)}
                   </select>
                   <small>Economy · estimate only</small>
                 </label>
                 <button type="submit" className="search-button" disabled={loading}>
-                  {loading ? "Scanning…" : "Search domestic fares"} <span aria-hidden="true">→</span>
+                  {loading ? "Loading saved fares…" : "Search fares"} <span aria-hidden="true">→</span>
                 </button>
+              </div>
+              <div className="date-chips" aria-label="Quick dates">
+                <button type="button" onClick={() => changeDate(pakistanDate(1))}>Tomorrow</button>
+                <button type="button" onClick={() => changeDate(nextWeekend())}>This weekend</button>
+                <button type="button" onClick={() => changeDate(eidWeekDate())}>Eid week</button>
               </div>
               {meta?.mode === "live" && (
                 <div className="live-option">
                   <label>
                     <input type="checkbox" checked={useLive} onChange={(e) => setUseLive(e.target.checked)} />
-                    Search live fares (uses 1 SerpApi credit per search)
+                    Search live fares
                   </label>
                 </div>
               )}
@@ -395,8 +515,10 @@ export default function App() {
               loading={loading}
               onSelect={(days) => {
                 setWindowDays(days);
+                const match = savedWindows.find((w) => w.days === days);
+                if (match) setDepartDate(match.date);
                 // Calendar dates come from the saved snapshot.
-                submitSnapshotDay(days);
+                runSearch(origin, destination, days, true, match ? match.date : null);
               }}
             />
             {travellers > 1 && <p className="calendar-note traveller-note">Totals multiply the per-traveller fare. Choose {travellers} travellers on the booking site to confirm availability and the final price.</p>}
@@ -422,6 +544,7 @@ export default function App() {
                 placeholder="Ask the LangChain agent"
                 aria-label="Ask the LangChain agent"
               />
+              <VoiceButton disabled={loading} onText={(t) => { setQuery(t); runAgent(t); }} />
               <button type="button" className="secondary-button" onClick={() => runAgent()} disabled={loading}>Run agent</button>
             </div>
             <div className="agent-examples">
@@ -434,21 +557,53 @@ export default function App() {
                 </button>
               ))}
             </div>
-            {result && !result.error && result.explanation && askedAgent && (
-              <div className="agent-general" id="agent-answer">
-                <p className="eyebrow">Agent answer</p>
-                {result.llm_narrative && <p className="whitespace-pre-line break-words">{result.llm_narrative}</p>}
-                <h3>{result.explanation.title}</h3>
-                {result.price_alert && (
-                  <AgentAlertAnswer alert={result.price_alert} onSave={() => {
-                    window.dispatchEvent(new CustomEvent(SAVE_AGENT_ALERT, { detail: result.price_alert }));
-                    changeTab("alerts");
-                  }} />
-                )}
-                {pick && !result.booking_answer && <p>Recommended: {pick.airline}, {pick.origin} → {pick.destination}, {pick.departure_date}, {pkr(pick.price_pkr)}.</p>}
-                <a href="#agent-trace" onClick={(e) => { e.preventDefault(); document.getElementById("agent-trace")?.scrollIntoView({ behavior: "smooth" }); }}>See the {result.trace?.length ?? 0} agent steps ↓</a>
-              </div>
-            )}
+            {result && !result.error && askedAgent && (result.explanation || result.booking_answer) && (() => {
+              const people = agentTravellers ?? travellers;
+              const cheapest = cheapestOffer(result.search?.offers ?? []);
+              const answerText = result.booking_answer?.text ?? "";
+              return (
+                <div className="agent-general" id="agent-answer" data-testid="agent-answer">
+                  <p className="eyebrow">Agent answer</p>
+                  {result.llm_narrative ? (
+                    <p className="whitespace-pre-line break-words">{result.llm_narrative}</p>
+                  ) : answerText ? (
+                    <p className="break-words">
+                      {answerText.split(/(https:\/\/\S+)/g).map((part, i) =>
+                        part.startsWith("https://") ? (
+                          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="underline text-[var(--cyan)] break-all">{part}</a>
+                        ) : (
+                          <span key={i}>{part}</span>
+                        ),
+                      )}
+                    </p>
+                  ) : (
+                    <>
+                      <h3>{result.explanation?.title}</h3>
+                      {pick && !result.fare_history && !result.prediction && <p>Recommended: {pick.airline}, {pick.origin} → {pick.destination}, {pick.departure_date}, {pkr(pick.price_pkr)} per person.</p>}
+                    </>
+                  )}
+                  {cheapest && (
+                    <p className="agent-total" data-testid="agent-total">
+                      <strong>Total for {people} {people === 1 ? "traveller" : "travellers"}: {pkr(cheapest.price_pkr * people)}</strong>
+                      {people > 1 ? " (" + pkr(cheapest.price_pkr) + " per person)" : ""} · lowest saved fare, {cheapest.airline}, {cheapest.departure_date}.
+                      <br /><span className="muted text-xs">{people} {people === 1 ? "musafir" : "musafiron"} ke liye kul {pkr(cheapest.price_pkr * people)}. Saved price hai, live price mukhtalif ho sakti hai.</span>
+                    </p>
+                  )}
+                  {!cheapest && result.search && (result.search.alternatives ?? []).length > 0 && (
+                    <p className="text-sm">Nearest dates with saved fares: {(result.search.alternatives ?? []).map((a) => a.departure_date + " (lowest " + pkr(a.lowest_fare_pkr) + ")").join(", ")}.</p>
+                  )}
+                  {result.fare_history && <p className="text-sm">{result.fare_history.finding}</p>}
+                  {result.prediction && <p className="text-sm">Predicted fare: {pkr(result.prediction.predicted_fare_pkr)} per person. {result.prediction.disclaimer}</p>}
+                  {result.price_alert && (
+                    <AgentAlertAnswer alert={result.price_alert} onSave={() => {
+                      window.dispatchEvent(new CustomEvent(SAVE_AGENT_ALERT, { detail: result.price_alert }));
+                      changeTab("alerts");
+                    }} />
+                  )}
+                  <a className="text-xs" href="/how-it-works">How the agent worked this out →</a>
+                </div>
+              );
+            })()}
           </section>
         )}
 
@@ -463,7 +618,7 @@ export default function App() {
           <FareHistoryPanel />
         ) : (
           <>
-            <div id="results" className="results-stack" aria-busy={loading}>
+            <div id="results" className={"results-stack" + (resultsStale ? " results-invalid" : "")} aria-busy={loading}>
               <div className="section-head results-heading flight-only">
                 <div>
                   <p className="eyebrow">Your flights</p>
@@ -478,65 +633,43 @@ export default function App() {
                     </p>
                   )}
                 </div>
-                {loading && <span className="loading-label" role="status"><span className="status-dot" /> Scanning fares…</span>}
+                {loading && <span className="loading-label" role="status"><span className="status-dot" /> Loading saved fares…</span>}
               </div>
 
+              {travelMode === "flights" && resultsStale && result && (
+                <div className="panel stale-results" role="status" data-testid="stale-results">
+                  <strong>Your search changed.</strong> The fares below are for the previous search. Press Search to update. / Search badal gayi hai. Neeche purani search ke fares hain. Search dabayein.
+                </div>
+              )}
+              {travelMode === "flights" && offers.length > 0 && (
+                <div className="bag-toggle" role="group" aria-label="Baggage" data-testid="bag-toggle">
+                  <span>Bags:</span>
+                  <button type="button" aria-pressed={bagMode === "hand"} onClick={() => setBagMode("hand")}>Hand carry only</button>
+                  <button type="button" aria-pressed={bagMode === "suitcase"} onClick={() => setBagMode("suitcase")}>With a 20 kg suitcase</button>
+                </div>
+              )}
               {travelMode === "flights" && result?.search && offers.length === 0 && !loading && (
                 <div className="panel empty-state" role="status">
-                  <h3>No saved fares for this route and date</h3>
-                  <p>We do not have saved fares for {cityName(result.search.origin)} to {cityName(result.search.destination)} on this date, and we will not guess a price. Try Karachi, Lahore or Islamabad, or check the airline website.</p>
+                  <h3>No saved fares for {cityName(result.search.origin)} ({result.search.origin}) to {cityName(result.search.destination)} ({result.search.destination}) on {result.search.departure_date}</h3>
+                  <p>We do not have saved fares for this exact route and date, and we will not guess a price. / Is route aur date ke liye saved fares nahi hain, aur hum price ka andaza nahi lagate.</p>
+                  {(result.search.alternatives ?? []).length > 0 && (
+                    <div className="alt-dates">
+                      <p>Nearest dates with saved fares:</p>
+                      {(result.search.alternatives ?? []).map((alt) => (
+                        <button key={alt.departure_date} type="button" className="secondary-button" onClick={() => { setDepartDate(alt.departure_date); runSearch(result.search!.origin, result.search!.destination, alt.days_to_departure, true, alt.departure_date); }}>
+                          {alt.departure_date} · lowest {pkr(alt.lowest_fare_pkr)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <button type="button" className="secondary-button" onClick={() => changeTab("alerts")}>Set a fare alert / Fare alert lagayein</button>
                   <p className="muted">Is route aur date ke liye hamare paas saved fares nahi hain, aur hum price ka andaza nahi lagate. Karachi, Lahore ya Islamabad try karein, ya airline ki website dekhein.</p>
                 </div>
               )}
               {travelMode === "flights" && result?.verdict && <VerdictPanel verdict={result.verdict} />}
               {travelMode === "flights" && !result?.verdict && <StaleBanner freshness={result?.search?.freshness} />}
-              {lowest && travelMode === "flights" && <LowestFareCard offer={lowest} airports={airports} travellers={travellers} />}
+              {lowest && travelMode === "flights" && <LowestFareCard offer={lowest} airports={airports} travellers={travellers} bagMode={bagMode} badges={badges} />}
               {travelMode === "flights" && <FairPrice offer={lowest ?? null} airports={airports} />}
-
-                        {result?.pipeline && result.booking_answer && result.parsed?.intent === "cheapest" && (
-            <section id="agent-booking-answer" className="panel p-4 text-sm">
-              <p className="text-xs tracking-[0.22em] uppercase text-[var(--rose)] mb-2">Agent answer</p>
-              <p>
-                {result.booking_answer.text.split(/(https:\/\/\S+)/g).map((part, i) =>
-                  part.startsWith("https://") ? (
-                    <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="underline text-[var(--cyan)] break-all">
-                      {part}
-                    </a>
-                  ) : (
-                    <span key={i}>{part}</span>
-                  ),
-                )}
-              </p>
-            </section>
-          )}
-
-          {(result?.fare_history || result?.prediction) && (
-            <section className="panel p-5 md:p-6" id="agent-insight">
-              <p className="text-xs tracking-[0.22em] uppercase text-[var(--rose)]">Agent answer</p>
-              {result?.fare_history && (
-                <>
-                  <h2 className="text-2xl mt-1">Fare high and low by year</h2>
-                  <p className="mt-2">{result.fare_history.finding}</p>
-                  <p className="muted text-sm mt-1">
-                    Unit: {result.fare_history.unit}. Source: {result.fare_history.source.publisher}, {result.fare_history.source.publication}.
-                    Open the “Fare history &amp; trained model” tab for the chart.
-                  </p>
-                </>
-              )}
-              {result?.prediction && (
-                <>
-                  <h2 className="text-2xl mt-1">Predicted fare</h2>
-                  <p className="mt-2 text-xl text-[var(--emerald)]">{pkr(result.prediction.predicted_fare_pkr)}</p>
-                  <p className="muted text-sm">
-                    {result.prediction.route} · {result.prediction.airline} · {result.prediction.days_to_departure} days out · {result.prediction.stops} stop(s) ·{" "}
-                    typical error ±{pkr(result.prediction.typical_error_mae_pkr)}. {result.prediction.disclaimer}
-                  </p>
-                </>
-              )}
-            </section>
-          )}
-
-
 
               <section className="panel p-5 md:p-6 flight-only" id="fare-results">
                 <div className="section-head">
@@ -547,9 +680,11 @@ export default function App() {
                   <div className="view-controls">
                     {fareView === "cards" && (
                       <label className="sort-label">Sort by
-                        <select value={cardSort} onChange={(e) => setCardSort(e.target.value as "price" | "recommended")}>
-                          <option value="price">Lowest price</option>
-                          <option value="recommended">Recommended</option>
+                        <select value={cardSort} onChange={(e) => setCardSort(e.target.value as "cheapest" | "fastest" | "best" | "earliest")} aria-label="Sort fares">
+                          <option value="cheapest">Cheapest</option>
+                          <option value="fastest">Fastest</option>
+                          <option value="best">Best overall</option>
+                          <option value="earliest">Earliest</option>
                         </select>
                       </label>
                     )}
@@ -562,7 +697,7 @@ export default function App() {
                 <div hidden={fareView !== "cards"}>
                   <div className="fare-grid">
                     {(showAll ? cardOffers : cardOffers.slice(0, 4)).map((offer) => (
-                      <FareCard key={offer.offer_id} offer={offer} isLowest={offer.offer_id === lowest?.offer_id} travellers={travellers} />
+                      <FareCard key={offer.offer_id} offer={offer} isLowest={offer.offer_id === lowest?.offer_id} travellers={travellers} bagMode={bagMode} badges={badges[offer.offer_id]} />
                     ))}
                   </div>
                   {cardOffers.length > 4 && (
@@ -584,7 +719,6 @@ export default function App() {
                   <th>Duration</th>
                   <th>Stops</th>
                   <th>Fare</th>
-                  <th>Score</th>
                   <th>Source</th>
                   <th>Book</th>
                 </tr>
@@ -597,8 +731,7 @@ export default function App() {
                     <td>{offer.arr_time}</td>
                     <td>{offer.duration_text}</td>
                     <td>{offer.stops}{offer.layover_info ? ` · ${offer.layover_info}` : ""}</td>
-                    <td>{pkr(offer.price_pkr)}</td>
-                    <td>{offer.cost_score?.toFixed(3) ?? "—"}</td>
+                    <td>{pkr(offer.price_pkr * travellers)}{travellers > 1 ? <div className="text-xs muted">{pkr(offer.price_pkr)} per person</div> : null}</td>
                     <td className="muted">
                       {offer.last_verified_label ?? offer.freshness_state} · {offer.source_label}
                       {offer.booking && !offer.booking.price_label.startsWith("Live") && (
@@ -646,8 +779,8 @@ export default function App() {
               </div>
             </div>
             <div className="kpi">
-              <div className="text-xs muted">Credits spent</div>
-              <div className="text-xl">{result?.credits_spent ?? 0}</div>
+              <div className="text-xs muted">Fares found</div>
+              <div className="text-xl">{offers.length}</div>
             </div>
           </section>
 
@@ -667,10 +800,7 @@ export default function App() {
               <div>
                 <p className="text-xs tracking-[0.22em] uppercase text-[var(--amber)]">Why the agent chose this for you</p>
                 <h3 className="text-xl mt-1">{result?.explanation?.title ?? "Explainable recommendation"}</h3>
-                <p className="text-sm muted mt-2">
-                  cost_score = {normalizedPreview.price.toFixed(2)}·P + {normalizedPreview.duration.toFixed(2)}·D + {normalizedPreview.stops.toFixed(2)}·S
-                  {pick.cost_score !== undefined ? ` · score ${pick.cost_score.toFixed(3)}` : ""}
-                </p>
+
                 <ul className="mt-3 space-y-2 text-sm">
                   {(result?.explanation?.bullets ?? []).map((bullet) => (
                     <li key={bullet} className="border-l border-[var(--line)] pl-3">
@@ -683,14 +813,6 @@ export default function App() {
           )}
 
           <SurgeChart curve={curve} corridors={corridors} selectedRoute={selectedRoute} onSelectRoute={selectRoute} />
-          <ParetoChart
-            offers={displayOffers}
-            pickId={pick?.offer_id}
-            weights={normalizedPreview}
-            hourlyRate={hourlyRate}
-            onWeights={setWeights}
-            onHourlyRate={setHourlyRate}
-          />
           <PakistanMap airports={airports} corridors={corridors} selectedRoute={selectedRoute} onSelectRoute={selectRoute} onSelectAirport={selectAirport} />
           <div className="grid lg:grid-cols-2 gap-5 flight-only">
             <AirlineSpread spread={result?.airline_spread} premium={result?.nonstop_premium} route={selectedRoute} />
@@ -698,30 +820,24 @@ export default function App() {
           </div>
 
 
-            <HistoryPreview onOpen={() => changeTab("history")} />
+            <p className="text-sm"><a className="underline text-[var(--cyan)]" href="/how-it-works">Fare history, model details and data tables are on the How it works page →</a></p>
             </details>
-
-                      <section className="panel p-5 md:p-6" id="agent-trace">
-            <p className="text-xs tracking-[0.22em] uppercase text-[var(--cyan)]">Visible agent reasoning trace</p>
-            <h2 className="text-2xl mt-1">LangChain tool pipeline</h2>
-            <div className="mt-4 space-y-2">
-              {(result?.trace ?? []).map((step) => (
-                <details key={step.step} className="kpi">
-                  <summary className="cursor-pointer">
-                    {step.step}. {step.tool} · {step.status}
-                  </summary>
-                  <pre className="text-xs mt-2 overflow-auto muted">{JSON.stringify({ input: step.input, output: step.output }, null, 2)}</pre>
-                </details>
-              ))}
-              {!result?.trace?.length && <p className="muted text-sm">Run a search or agent query to inspect each tool call.</p>}
-            </div>
-          </section>
-
 
           </>
         )}
       </main>
 
+      {tab === "radar" && travelMode === "flights" && <BeforeYouFly />}
+      </>
+      )}
+      {!howPage && (
+        <nav className="bottom-nav" aria-label="Mobile navigation">
+          <button type="button" aria-current={tab === "radar" && travelMode === "flights" ? "page" : undefined} onClick={() => { setTravelMode("flights"); changeTab("radar"); }}>Flights</button>
+          <button type="button" aria-current={tab === "radar" && travelMode !== "flights" ? "page" : undefined} onClick={() => { setTravelMode("bus"); changeTab("radar"); window.scrollTo({ top: 0 }); }}>Bus &amp; train</button>
+          <button type="button" onClick={() => { changeTab("radar"); setTimeout(() => document.getElementById("agent")?.scrollIntoView(), 50); }}>Ask agent</button>
+          <button type="button" aria-current={tab === "alerts" ? "page" : undefined} onClick={() => changeTab("alerts")}>Alerts{alertCount > 0 ? " (" + alertCount + ")" : ""}</button>
+        </nav>
+      )}
       <footer className="site-footer">
         <div className="container">
           <div className="footer-top">

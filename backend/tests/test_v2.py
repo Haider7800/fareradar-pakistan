@@ -63,7 +63,7 @@ def test_fair_price_returns_range_and_percentile():
     body = res.json()
     assert body["fair_low_pkr"] <= body["fair_high_pkr"]
     assert 0 <= body["percentile"] <= 100
-    assert "Fair range PKR" in body["label"] and "percentile" in body["label"]
+    assert "Experimental estimate" in body["label"] or "Not enough evidence" in body["label"]
     assert "4,775" not in json.dumps(body)
 
 
