@@ -186,13 +186,22 @@ type Props = {
 
 export default function PriceAlerts({ airports, liveAvailable, hidden, onCountChange }: Props) {
   const [latestSaved, setLatestSaved] = useState<string | null>(null);
+  const [savedDateList, setSavedDateList] = useState<string[] | null>(null);
   useEffect(() => {
     fetch("/api/fares/snapshot")
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => {
-        const lines = (body?.offers ?? []).map((o: { freshness_line?: string }) => o.freshness_line).filter(Boolean) as string[];
-        const m = lines[0]?.match(/collected ([0-9-]+ [0-9:]+ PKT)/);
-        if (m) setLatestSaved(m[1].replace(" PKT", ""));
+        const times = ((body?.offers ?? []) as { collected_at_pkt?: string; fetched_at?: string; retrieved_at?: string }[])
+          .map((o) => o.fetched_at || o.retrieved_at || "")
+          .filter(Boolean)
+          .sort();
+        const newest = times[times.length - 1];
+        if (newest) {
+          const d = new Date(new Date(newest).getTime() + 5 * 3600 * 1000);
+          setLatestSaved(d.toISOString().slice(0, 16).replace("T", " "));
+        }
+        const dates = [...new Set(((body?.offers ?? []) as { departure_date: string }[]).map((o) => o.departure_date))].sort();
+        if (dates.length) setSavedDateList(dates);
       })
       .catch(() => undefined);
   }, []);
@@ -469,7 +478,7 @@ export default function PriceAlerts({ airports, liveAvailable, hidden, onCountCh
   useEffect(() => { onCountChange(alerts.length); }, [alerts.length, onCountChange]);
 
   const city = (code: string) => airports.find((a) => a.iata_code === code)?.municipality ?? code;
-  const upcomingSaved = SNAPSHOT_DATES.filter((d) => d.date >= pakistanDate());
+  const upcomingSaved = (savedDateList ? savedDateList.map((date) => ({ days: 0, date })) : SNAPSHOT_DATES).filter((d) => d.date >= pakistanDate());
 
   return (
     <section className="panel price-alerts" id="price-alerts" hidden={hidden} aria-labelledby="price-alerts-title">

@@ -608,7 +608,7 @@ export default function App() {
         )}
 
         {error && <div className="alert" role="alert">{result?.language === "roman_urdu" && result?.explanation?.title ? result.explanation.title : error}</div>}
-        {tab === "radar" && result?.search?.warning && <div className="panel search-warning flight-only">{result.search.warning}</div>}
+        {tab === "radar" && result?.search?.warning && offers.length > 0 && <div className="panel search-warning flight-only">{result.search.warning}</div>}
 
         <PriceAlerts airports={airports} liveAvailable={meta?.mode === "live"} hidden={tab !== "alerts"} onCountChange={setAlertCount} />
 

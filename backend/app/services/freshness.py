@@ -105,16 +105,19 @@ def annotate_freshness(offers: list[dict], now: datetime | None = None) -> list[
 def search_freshness(search: dict, now: datetime | None = None) -> dict:
     """Summary for a whole search result, used for the stale banner."""
     now = now or datetime.now(timezone.utc)
+    offer_times = sorted(o.get("fetched_at") or o.get("retrieved_at") for o in search.get("offers") or [] if (o.get("fetched_at") or o.get("retrieved_at")))
     probe = {
-        "retrieved_at": search.get("retrieved_at"),
+        "retrieved_at": offer_times[-1] if offer_times else search.get("retrieved_at"),
         "provider": search.get("provider"),
         "source_label": search.get("source_label"),
     }
     info = freshness_for(probe, now)
     mode = search.get("mode") or "snapshot"
-    if mode == "snapshot":
+    if mode == "snapshot" and not (search.get("offers") or []):
+        banner = None
+    elif mode == "snapshot":
         banner = (
-            f"Saved snapshot data. {info['last_verified_label']}. "
+            f"{info['freshness_line']}. "
             "These are real recorded fares, not live prices. Check the live price before paying."
         )
     elif info["is_stale"]:
